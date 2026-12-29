@@ -8,10 +8,10 @@ import {
 } from '../data/curriculum';
 import { getPhaseMeta } from '../data/phases';
 
-export function PlanView({ onOpenLab }: { onOpenLab: (labId: string) => void }) {
+export function PlanView({ onOpenLab }: { onOpenLab: (route: string) => void }) {
   return (
     <div className="mx-auto max-w-[1400px] space-y-12 px-4 py-8 sm:px-6 sm:py-12">
-      <section className="space-y-3 border-b-[1.5px] border-[#14151A] pb-8">
+      <section className="space-y-4 border-b-[1.5px] border-[#14151A] pb-8">
         <div className="font-mono text-xs font-bold text-[#1E40AF]">
           XƯỞNG AGENT · BLUEPRINT & NÂNG CẤP
         </div>
@@ -19,8 +19,34 @@ export function PlanView({ onOpenLab }: { onOpenLab: (labId: string) => void }) 
           Lộ trình 13 tuần & những gì đã nâng cấp
         </h1>
         <p className="max-w-[72ch] text-base leading-relaxed text-[#3B3E47]">
-          Toàn bộ điểm cải tiến so với bản gốc — bao gồm tách hẳn Lab 03 khỏi Lab 05, nâng thang độ khó LV 1 → LV 5 không dập khuôn, ma trận công cụ miễn phí và thang chấm bảo vệ Live Demo 3 phút.
+          Toàn bộ điểm cải tiến so với bản gốc — bao gồm tách hẳn Lab 03 khỏi Lab 05, nâng thang độ khó LV 1 → LV 5 không dập khuôn, ma trận công cụ miễn phí và thang chấm bảo vệ Live Demo.
         </p>
+        <div className="flex flex-wrap gap-2.5 pt-1">
+          <button
+            type="button"
+            onClick={() => onOpenLab('midterm')}
+            className="inline-flex items-center gap-1.5 border-[1.5px] border-[#14151A] bg-[#A91D3A] px-3.5 py-2 text-xs font-bold text-white hover:opacity-90"
+          >
+            Mở Dự án Giữa kỳ (100đ)
+            <ArrowRight className="h-3.5 w-3.5" />
+          </button>
+          <button
+            type="button"
+            onClick={() => onOpenLab('blueprints')}
+            className="inline-flex items-center gap-1.5 border-[1.5px] border-[#14151A] bg-[#0D766E] px-3.5 py-2 text-xs font-bold text-white hover:opacity-90"
+          >
+            Mở Xưởng Thiết kế (6 ngành)
+            <ArrowRight className="h-3.5 w-3.5" />
+          </button>
+          <button
+            type="button"
+            onClick={() => onOpenLab('practice')}
+            className="inline-flex items-center gap-1.5 border-[1.5px] border-[#14151A] bg-[#C8431B] px-3.5 py-2 text-xs font-bold text-white hover:opacity-90"
+          >
+            Mở 4 Bài tập phụ
+            <ArrowRight className="h-3.5 w-3.5" />
+          </button>
+        </div>
       </section>
 
       {/* Difficulty Escalation Overview */}

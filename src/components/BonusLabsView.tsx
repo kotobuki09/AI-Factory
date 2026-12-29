@@ -7,6 +7,8 @@ import {
   ModelSelectorQuiz,
   PromptDebuggerLab,
 } from './simulators/BonusSimulators';
+import { renderInlineCode } from './InlineText';
+import { copyTextToClipboard, downloadTextFile } from '../utils/clipboard';
 import { interpolatePrompt } from '../utils/storage';
 import {
   countBonusChecks,
@@ -51,21 +53,15 @@ export function BonusLabsView({
   const percent = Math.round((checkStats.done / checkStats.total) * 100);
   const effectiveTopic = profile.personalTopic.trim() || 'ôn thi môn Kinh tế vi mô (mặc định)';
 
-  const handleCopy = (id: string, text: string, label: string) => {
-    navigator.clipboard?.writeText(text).catch(() => {});
-    setCopiedId(id);
-    onNotify(`Đã sao chép ${label}`);
+  const handleCopy = async (id: string, text: string, label: string) => {
+    const ok = await copyTextToClipboard(text);
+    setCopiedId(ok ? id : null);
+    onNotify(ok ? `Đã sao chép ${label}` : 'Không thể sao chép tự động');
     window.setTimeout(() => setCopiedId((prev) => (prev === id ? null : prev)), 1800);
   };
 
   const handleDownload = (fileName: string, content: string) => {
-    const blob = new Blob([content], { type: 'text/markdown;charset=utf-8' });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = fileName;
-    a.click();
-    URL.revokeObjectURL(url);
+    downloadTextFile(fileName, content);
     onNotify(`Đã tải ${fileName}`);
   };
 
@@ -249,7 +245,7 @@ export function BonusLabsView({
                       {lab.englishSubtitle}
                     </p>
                     <p className="max-w-[78ch] text-sm leading-relaxed text-[#3B3E47]">
-                      {lab.summary}
+                      {renderInlineCode(lab.summary)}
                     </p>
                   </div>
                   <span className="font-mono text-sm font-extrabold tabular-nums text-[#14151A]">
@@ -265,7 +261,7 @@ export function BonusLabsView({
                   <strong className="font-mono" style={{ color: lab.accent }}>
                     VÌ SAO CẦN BÀI NÀY:{' '}
                   </strong>
-                  {lab.whyItMatters}
+                  {renderInlineCode(lab.whyItMatters)}
                 </div>
 
                 {/* Bespoke Interactive Widget per Bonus Lab */}
@@ -301,7 +297,7 @@ export function BonusLabsView({
                         </pre>
                       </div>
                     </div>
-                    <p className="mt-3 text-xs text-[#A91D3A]">– {lab.trackA.symptom}</p>
+                    <p className="mt-3 text-xs text-[#A91D3A]">– {renderInlineCode(lab.trackA.symptom)}</p>
                   </div>
 
                   <div className="flex flex-col justify-between border-[1.5px] border-[#14151A] bg-[#FAF9F6] p-4">
@@ -325,7 +321,7 @@ export function BonusLabsView({
                         </pre>
                       </div>
                     </div>
-                    <p className="mt-3 text-xs font-medium text-[#0D766E]">+ {lab.trackB.result}</p>
+                    <p className="mt-3 text-xs font-medium text-[#0D766E]">+ {renderInlineCode(lab.trackB.result)}</p>
                   </div>
                 </div>
 
@@ -333,16 +329,20 @@ export function BonusLabsView({
                 <div className="grid grid-cols-1 gap-4 border-t border-dashed border-[#DFDCD3] pt-4 md:grid-cols-3">
                   <div className="space-y-1">
                     <div className="font-mono text-[11px] font-bold text-[#5E626E]">ĐỀ BÀI TỰ LÀM</div>
-                    <p className="text-xs leading-relaxed text-[#14151A]">{lab.handsOnTask.scenario}</p>
+                    <p className="text-xs leading-relaxed text-[#14151A]">
+                      {renderInlineCode(lab.handsOnTask.scenario)}
+                    </p>
                   </div>
                   <div className="space-y-1">
                     <div className="font-mono text-[11px] font-bold text-[#5E626E]">GIỚI HẠN KHÓ</div>
-                    <p className="text-xs leading-relaxed text-[#14151A]">{lab.handsOnTask.constraint}</p>
+                    <p className="text-xs leading-relaxed text-[#14151A]">
+                      {renderInlineCode(lab.handsOnTask.constraint)}
+                    </p>
                   </div>
                   <div className="space-y-1">
                     <div className="font-mono text-[11px] font-bold text-[#0D766E]">TIÊU CHÍ ĐẠT</div>
                     <p className="text-xs font-medium leading-relaxed text-[#14151A]">
-                      {lab.handsOnTask.passCriteria}
+                      {renderInlineCode(lab.handsOnTask.passCriteria)}
                     </p>
                   </div>
                 </div>
@@ -366,7 +366,7 @@ export function BonusLabsView({
                                 : 'text-[#14151A]'
                             }
                           >
-                            {label}
+                            {renderInlineCode(label)}
                           </span>
                         </label>
                       </li>

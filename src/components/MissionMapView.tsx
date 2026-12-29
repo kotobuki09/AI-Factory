@@ -1,8 +1,10 @@
 import { useState } from 'react';
-import { ArrowRight, Check } from 'lucide-react';
+import { ArrowRight, Check, Search, X } from 'lucide-react';
+import { renderInlineCode } from './InlineText';
 import { FREE_TOOLS, STARTER_TOPICS } from '../data/curriculum';
 import { HERO_ART_SRC, PHASES } from '../data/phases';
 import { BOSS_STATUS_META } from '../data/artifacts';
+import { MIDTERM_RUBRIC } from '../data/midterm';
 import {
   calculateOverallProgress,
   countConqueredBosses,
@@ -14,6 +16,11 @@ import {
   countCompletedBonusLabs,
   type BonusProgressState,
 } from '../utils/bonus';
+import {
+  calculateRubricScore,
+  countMidtermChecklist,
+  type MidtermProgressState,
+} from '../utils/midterm';
 import type {
   GlobalProjectProfile,
   LabDefinition,
@@ -25,11 +32,14 @@ interface MissionMapViewProps {
   labs: LabDefinition[];
   labsState: Record<string, LabProgressState>;
   bonusState: BonusProgressState;
+  midtermState: MidtermProgressState;
   profile: GlobalProjectProfile;
   onUpdateProfile: (next: GlobalProjectProfile) => void;
   onOpenLab: (labId: string) => void;
   onOpenPlan: () => void;
   onOpenPractice: () => void;
+  onOpenBlueprints: () => void;
+  onOpenMidterm: () => void;
 }
 
 const LEVEL_SEGMENTS = [1, 2, 3, 4, 5] as const;
@@ -38,15 +48,19 @@ export function MissionMapView({
   labs,
   labsState,
   bonusState,
+  midtermState,
   profile,
   onUpdateProfile,
   onOpenLab,
   onOpenPlan,
   onOpenPractice,
+  onOpenBlueprints,
+  onOpenMidterm,
 }: MissionMapViewProps) {
   const [phaseFilter, setPhaseFilter] = useState<'all' | PhaseId>('all');
   const [levelFilter, setLevelFilter] = useState<'all' | '1-2' | '3' | '4-5'>('all');
   const [statusFilter, setStatusFilter] = useState<'all' | 'not_started' | 'in_progress' | 'completed'>('all');
+  const [searchQuery, setSearchQuery] = useState('');
   const [heroImgFailed, setHeroImgFailed] = useState(false);
 
   const labIds = labs.map((l) => l.id);
@@ -54,6 +68,9 @@ export function MissionMapView({
   const bossConquered = countConqueredBosses(labIds, labsState);
   const bonusChecks = countBonusChecks(bonusState);
   const bonusDoneLabs = countCompletedBonusLabs(bonusState);
+  const midtermScore = calculateRubricScore(midtermState.rubricScores, MIDTERM_RUBRIC);
+  const midtermReady = countMidtermChecklist(midtermState);
+  const normalizedQuery = searchQuery.trim().toLowerCase();
 
   const nextUnfinishedLab = labs.find((l) => countLabChecks(labsState[l.id]) < 5) ?? labs[0];
   const visiblePhases = phaseFilter === 'all' ? PHASES : PHASES.filter((p) => p.id === phaseFilter);
@@ -100,15 +117,47 @@ export function MissionMapView({
             </button>
           </div>
 
-          {/* Overall Progress Strip */}
-          <div className="panel-editorial p-4 sm:p-5">
-            <div className="mb-2 flex flex-wrap items-baseline justify-between gap-2">
-              <span className="font-mono text-xs font-bold text-[#5E626E]">TIẾN ĐỘ CẢ KHÓA</span>
-              <span className="font-mono text-sm font-bold tabular-nums text-[#14151A]">
-                {overall.completedChecks} / {overall.totalChecks} mục ({overall.percent}%) · {overall.completedLabs} / 13 lab · Thử thách: {bossConquered} / 13 đạt
-              </span>
+          {/* 4-Metric Semester Progress Dashboard */}
+          <div className="panel-editorial space-y-3 p-4 sm:p-5">
+            <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+              <div>
+                <div className="font-mono text-[10px] font-bold text-[#5E626E]">13 BÀI LAB</div>
+                <div className="mt-0.5 font-mono text-lg font-extrabold tabular-nums text-[#1E40AF]">
+                  {overall.completedChecks}/{overall.totalChecks}
+                </div>
+                <div className="text-[11px] text-[#5E626E]">{overall.completedLabs}/13 hoàn thành</div>
+              </div>
+              <div>
+                <div className="font-mono text-[10px] font-bold text-[#5E626E]">THỬ THÁCH</div>
+                <div className="mt-0.5 font-mono text-lg font-extrabold tabular-nums text-[#0D766E]">
+                  {bossConquered}/13
+                </div>
+                <div className="text-[11px] text-[#5E626E]">đã đạt chuẩn</div>
+              </div>
+              <button
+                type="button"
+                onClick={onOpenPractice}
+                className="text-left hover:underline"
+              >
+                <div className="font-mono text-[10px] font-bold text-[#5E626E]">BÀI TẬP PHỤ</div>
+                <div className="mt-0.5 font-mono text-lg font-extrabold tabular-nums text-[#C8431B]">
+                  {bonusChecks.done}/{bonusChecks.total}
+                </div>
+                <div className="text-[11px] text-[#5E626E]">{bonusDoneLabs}/4 bài xong</div>
+              </button>
+              <button
+                type="button"
+                onClick={onOpenMidterm}
+                className="text-left hover:underline"
+              >
+                <div className="font-mono text-[10px] font-bold text-[#5E626E]">GIỮA KỲ</div>
+                <div className="mt-0.5 font-mono text-lg font-extrabold tabular-nums text-[#A91D3A]">
+                  {midtermScore.earned}/100
+                </div>
+                <div className="text-[11px] text-[#5E626E]">sẵn sàng {midtermReady.done}/{midtermReady.total}</div>
+              </button>
             </div>
-            <div className="h-3 w-full border-[1.5px] border-[#14151A] bg-[#F3F1EC]">
+            <div className="h-2.5 w-full border-[1.5px] border-[#14151A] bg-[#F3F1EC]">
               <div
                 className="h-full bg-[#1E40AF] transition-all duration-300"
                 style={{ width: `${overall.percent}%` }}
@@ -157,14 +206,24 @@ export function MissionMapView({
 
       {/* Global Project Thread Anchor */}
       <section className="panel-editorial bg-halftone p-5 sm:p-6">
-        <div className="mb-4 flex flex-wrap items-baseline justify-between gap-2 border-b border-[#DFDCD3] pb-3">
+        <div className="mb-4 flex flex-wrap items-center justify-between gap-3 border-b border-[#DFDCD3] pb-3">
           <div>
             <h2 className="text-lg font-extrabold text-[#14151A]">Dự án cá nhân của bạn (gắn xuyên suốt 13 bài)</h2>
             <p className="mt-0.5 text-sm text-[#5E626E]">
               Điền một lần ở đây, chủ đề tự điền vào toàn bộ câu lệnh mẫu A vs. B và phiếu ghi chú trong từng lab.
             </p>
           </div>
-          <span className="font-mono text-xs font-bold text-[#0D766E]">Tự động lưu</span>
+          <div className="flex flex-wrap items-center gap-3">
+            <button
+              type="button"
+              onClick={onOpenBlueprints}
+              className="inline-flex items-center gap-1.5 border-[1.5px] border-[#14151A] bg-[#0D766E] px-3 py-1.5 text-xs font-bold text-white whitespace-nowrap transition-opacity hover:opacity-90"
+            >
+              Chưa biết chọn đề tài gì? Mở Xưởng Thiết kế
+              <ArrowRight className="h-3.5 w-3.5" />
+            </button>
+            <span className="font-mono text-xs font-bold text-[#0D766E]">Tự động lưu</span>
+          </div>
         </div>
 
         <div className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-4">
@@ -241,9 +300,34 @@ export function MissionMapView({
         </div>
       </section>
 
-      {/* Supplemental Practical Exercises Banner */}
-      <section className="border-[1.5px] border-[#14151A] bg-white p-5 shadow-[4px_4px_0px_#C8431B] sm:p-6">
-        <div className="flex flex-col justify-between gap-4 lg:flex-row lg:items-center">
+      {/* Big Project Midterm & Supplemental Practical Exercises */}
+      <section className="grid grid-cols-1 gap-5 lg:grid-cols-12">
+        <div className="flex flex-col justify-between gap-4 border-[1.5px] border-[#14151A] bg-white p-5 shadow-[4px_4px_0px_#A91D3A] lg:col-span-6 sm:p-6">
+          <div className="space-y-1.5">
+            <div className="flex flex-wrap items-center gap-2 font-mono text-xs font-bold">
+              <span className="bg-[#A91D3A] px-2 py-0.5 text-white">BIG PROJECT</span>
+              <span className="text-[#14151A]">DỰ ÁN GIỮA KỲ · 100 ĐIỂM</span>
+            </div>
+            <h2 className="text-xl font-extrabold text-[#14151A]">
+              Đề bài & Rubric chấm Personal AI Agent (Học tập · Công việc · Đời sống)
+            </h2>
+            <p className="text-sm text-[#3B3E47]">
+              Trang riêng có đầy đủ đề bài gửi sinh viên, cách chứng minh giá trị bằng số liệu Trước vs. Sau, bằng chứng tự làm, kịch bản Demo 4 phút và phiếu chấm 100 điểm tương tác.
+            </p>
+          </div>
+          <div>
+            <button
+              type="button"
+              onClick={onOpenMidterm}
+              className="inline-flex items-center justify-center gap-2 border-[1.5px] border-[#14151A] bg-[#A91D3A] px-5 py-2.5 text-sm font-bold text-white transition-opacity hover:opacity-90"
+            >
+              Mở Dự án giữa kỳ
+              <ArrowRight className="h-4 w-4" />
+            </button>
+          </div>
+        </div>
+
+        <div className="flex flex-col justify-between gap-4 border-[1.5px] border-[#14151A] bg-white p-5 shadow-[4px_4px_0px_#C8431B] lg:col-span-6 sm:p-6">
           <div className="space-y-1.5">
             <div className="flex flex-wrap items-center gap-2 font-mono text-xs font-bold">
               <span className="text-[#C8431B]">4 BÀI TẬP PHỤ MỞ RỘNG</span>
@@ -253,20 +337,22 @@ export function MissionMapView({
               </span>
             </div>
             <h2 className="text-xl font-extrabold text-[#14151A]">
-              Bài tập phụ thực chiến (chọn công cụ, sửa prompt lỗi, bóc tin nhắn nhóm & test người dùng)
+              Bài tập phụ thực chiến (chọn công cụ, sửa prompt, bóc chat & test thật)
             </h2>
-            <p className="max-w-[74ch] text-sm text-[#3B3E47]">
-              Bổ sung 4 kỹ năng thực tế ngoài 13 bài chính: chọn đúng mô hình miễn phí, bắt bệnh & viết lại prompt hỏng, chuyển đoạn chat lộn xộn sang bảng/JSON và viết Case Study 1 trang từ lần test thật.
+            <p className="text-sm text-[#3B3E47]">
+              Bổ sung 4 kỹ năng thực tế ngoài 13 bài chính: chọn đúng mô hình miễn phí, bắt bệnh & viết lại prompt hỏng, chuyển đoạn chat lộn xộn sang bảng/JSON và viết Case Study 1 trang.
             </p>
           </div>
-          <button
-            type="button"
-            onClick={onOpenPractice}
-            className="inline-flex shrink-0 items-center justify-center gap-2 border-[1.5px] border-[#14151A] bg-[#C8431B] px-5 py-3 text-sm font-bold text-white transition-opacity hover:opacity-90"
-          >
-            Mở 4 bài tập phụ
-            <ArrowRight className="h-4 w-4" />
-          </button>
+          <div>
+            <button
+              type="button"
+              onClick={onOpenPractice}
+              className="inline-flex items-center justify-center gap-2 border-[1.5px] border-[#14151A] bg-[#C8431B] px-5 py-2.5 text-sm font-bold text-white transition-opacity hover:opacity-90"
+            >
+              Mở 4 bài tập phụ
+              <ArrowRight className="h-4 w-4" />
+            </button>
+          </div>
         </div>
       </section>
 
@@ -303,6 +389,28 @@ export function MissionMapView({
           </div>
 
           <div className="flex flex-wrap items-center gap-3">
+            <div className="relative flex-1 min-w-[200px] sm:flex-none">
+              <Search className="pointer-events-none absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-[#5E626E]" />
+              <input
+                type="search"
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+                placeholder="Tìm lab (RAG, Router, PDF...)"
+                aria-label="Tìm kiếm bài lab theo từ khóa"
+                className="w-full border-[1.5px] border-[#DFDCD3] bg-white py-1.5 pl-8 pr-7 text-xs text-[#14151A] placeholder:text-[#8E929E] focus:border-[#14151A] sm:w-56"
+              />
+              {searchQuery && (
+                <button
+                  type="button"
+                  onClick={() => setSearchQuery('')}
+                  aria-label="Xóa từ khóa tìm kiếm"
+                  className="absolute right-2 top-1/2 -translate-y-1/2 text-[#5E626E] hover:text-[#14151A]"
+                >
+                  <X className="h-3.5 w-3.5" />
+                </button>
+              )}
+            </div>
+
             <div className="flex flex-wrap items-center gap-1" role="group" aria-label="Lọc theo cấp độ khó">
               {[
                 { id: 'all' as const, label: 'Mọi LV' },
@@ -351,14 +459,49 @@ export function MissionMapView({
 
         {/* 4-Phase Mission Grid with Custom Risograph Artwork */}
         <div className="space-y-12">
+          {visiblePhases.every(
+            (phase) =>
+              labs.filter((l) => {
+                if (l.phase !== phase.id) return false;
+                if (levelFilter === '1-2' && l.difficultyLevel > 2) return false;
+                if (levelFilter === '3' && l.difficultyLevel !== 3) return false;
+                if (levelFilter === '4-5' && l.difficultyLevel < 4) return false;
+                if (statusFilter !== 'all' && getLabStatus(labsState[l.id]) !== statusFilter) return false;
+                if (normalizedQuery) {
+                  const haystack = `${l.id} ${l.title} ${l.englishSubtitle} ${l.overview} ${l.bossChallenge.title}`.toLowerCase();
+                  if (!haystack.includes(normalizedQuery)) return false;
+                }
+                return true;
+              }).length === 0
+          ) && (
+            <div className="border-[1.5px] border-dashed border-[#DFDCD3] bg-white p-8 text-center">
+              <p className="text-sm font-bold text-[#14151A]">Không tìm thấy bài lab phù hợp bộ lọc hiện tại.</p>
+              <button
+                type="button"
+                onClick={() => {
+                  setPhaseFilter('all');
+                  setLevelFilter('all');
+                  setStatusFilter('all');
+                  setSearchQuery('');
+                }}
+                className="mt-3 border-[1.5px] border-[#14151A] bg-[#14151A] px-4 py-2 text-xs font-bold text-white hover:bg-[#1E40AF] hover:border-[#1E40AF]"
+              >
+                Xóa bộ lọc & hiện đủ 13 bài
+              </button>
+            </div>
+          )}
           {visiblePhases.map((phase) => {
             const phaseLabs = labs.filter((l) => {
               if (l.phase !== phase.id) return false;
               if (levelFilter === '1-2' && l.difficultyLevel > 2) return false;
               if (levelFilter === '3' && l.difficultyLevel !== 3) return false;
               if (levelFilter === '4-5' && l.difficultyLevel < 4) return false;
-              if (statusFilter === 'all') return true;
-              return getLabStatus(labsState[l.id]) === statusFilter;
+              if (statusFilter !== 'all' && getLabStatus(labsState[l.id]) !== statusFilter) return false;
+              if (normalizedQuery) {
+                const haystack = `${l.id} ${l.title} ${l.englishSubtitle} ${l.overview} ${l.bossChallenge.title}`.toLowerCase();
+                if (!haystack.includes(normalizedQuery)) return false;
+              }
+              return true;
             });
 
             if (phaseLabs.length === 0) return null;
@@ -450,11 +593,11 @@ export function MissionMapView({
                             {lab.englishSubtitle}
                           </p>
                           <p className="mt-3 text-sm leading-relaxed text-[#3B3E47]">
-                            {lab.overview}
+                            {renderInlineCode(lab.overview)}
                           </p>
                           <p className="mt-3 border-t border-dashed border-[#DFDCD3] pt-2.5 text-xs text-[#3B3E47]">
                             <span className="font-bold text-[#14151A]">Thử thách:</span>{' '}
-                            {lab.bossChallenge.title}
+                            {renderInlineCode(lab.bossChallenge.title)}
                             {bossStatus !== 'none' && (
                               <span
                                 className="ml-2 inline-block font-mono text-[10px] font-bold"

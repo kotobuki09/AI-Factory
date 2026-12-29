@@ -3,6 +3,8 @@ import { ArrowLeft, ArrowRight, Check, Copy, Download, Map, RotateCcw } from 'lu
 import { LabHeroVisual, TrackComparisonDiagram } from './MangaSvgVisuals';
 import { LabSimulator } from './simulators/LabSimulator';
 import { DeepKnowledgePanel, GradedPracticePanel } from './LabDeepDivePanels';
+import { renderInlineCode } from './InlineText';
+import { copyTextToClipboard, downloadTextFile } from '../utils/clipboard';
 import { getPhaseMeta } from '../data/phases';
 import { FREE_TOOLS } from '../data/curriculum';
 import { getLabDeepDive } from '../data/deep_dive';
@@ -86,22 +88,16 @@ export function LabView({
     : '';
   const currentBossStatus: BossChallengeStatus = state.bossStatus ?? 'none';
 
-  const handleCopy = (id: string, text: string, label: string) => {
-    navigator.clipboard?.writeText(text).catch(() => {});
-    setCopiedId(id);
-    onNotify(`Đã sao chép ${label}`);
-    setTimeout(() => setCopiedId((prev) => (prev === id ? null : prev)), 1800);
+  const handleCopy = async (id: string, text: string, label: string) => {
+    const ok = await copyTextToClipboard(text);
+    setCopiedId(ok ? id : null);
+    onNotify(ok ? `Đã sao chép ${label}` : 'Không thể sao chép tự động');
+    window.setTimeout(() => setCopiedId((prev) => (prev === id ? null : prev)), 1800);
   };
 
   const handleDownloadArtifact = () => {
     if (!artifact) return;
-    const blob = new Blob([renderedArtifact], { type: 'text/markdown;charset=utf-8' });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = artifactFileName;
-    a.click();
-    URL.revokeObjectURL(url);
+    downloadTextFile(artifactFileName, renderedArtifact);
     onNotify(`Đã tải ${artifactFileName}`);
   };
 
@@ -217,7 +213,7 @@ export function LabView({
                 {lab.englishSubtitle}
               </p>
               <p className="max-w-[66ch] text-base leading-relaxed text-[#3B3E47]">
-                {lab.overview}
+                {renderInlineCode(lab.overview)}
               </p>
               <p className="text-xs text-[#5E626E]">
                 Công cụ khuyên dùng: <strong className="text-[#14151A]">{lab.tools}</strong>
@@ -229,7 +225,7 @@ export function LabView({
                 className="border-[1.5px] p-4 text-sm font-semibold text-[#14151A]"
                 style={{ borderColor: phase.accent, backgroundColor: phase.softBg }}
               >
-                {lab.milestoneNote}
+                {renderInlineCode(lab.milestoneNote)}
               </div>
             )}
 
@@ -245,7 +241,7 @@ export function LabView({
                     >
                       {idx + 1}
                     </span>
-                    <span className="leading-relaxed">{obj}</span>
+                    <span className="leading-relaxed">{renderInlineCode(obj)}</span>
                   </li>
                 ))}
               </ol>
@@ -265,7 +261,7 @@ export function LabView({
             </div>
             <h2 className="text-2xl font-extrabold text-[#14151A] sm:text-3xl">Bản chất bài học</h2>
             <p className="max-w-[74ch] text-base leading-relaxed text-[#3B3E47]">
-              {lab.coreConcept.intro}
+              {renderInlineCode(lab.coreConcept.intro)}
             </p>
           </div>
 
@@ -285,7 +281,9 @@ export function LabView({
                   <span className="text-xs text-[#5E626E]">{card.term}</span>
                 </div>
                 <h3 className="mt-2 text-base font-extrabold text-[#14151A]">{card.title}</h3>
-                <p className="mt-2 text-sm leading-relaxed text-[#3B3E47]">{card.summary}</p>
+                <p className="mt-2 text-sm leading-relaxed text-[#3B3E47]">
+                  {renderInlineCode(card.summary)}
+                </p>
               </div>
             ))}
           </div>
@@ -294,11 +292,15 @@ export function LabView({
           <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
             <div className="border-[1.5px] border-[#0D766E] bg-[#ECFEFC] p-4">
               <div className="font-mono text-[11px] font-bold text-[#0D766E]">MẸO THỰC CHIẾN</div>
-              <p className="mt-1.5 text-sm leading-relaxed text-[#14151A]">{lab.mentorTip}</p>
+              <p className="mt-1.5 text-sm leading-relaxed text-[#14151A]">
+                {renderInlineCode(lab.mentorTip)}
+              </p>
             </div>
             <div className="border-[1.5px] border-[#A91D3A] bg-[#FFF1F3] p-4">
               <div className="font-mono text-[11px] font-bold text-[#A91D3A]">LỖI HAY GẶP</div>
-              <p className="mt-1.5 text-sm leading-relaxed text-[#14151A]">{lab.commonPitfall}</p>
+              <p className="mt-1.5 text-sm leading-relaxed text-[#14151A]">
+                {renderInlineCode(lab.commonPitfall)}
+              </p>
             </div>
           </div>
         </section>
@@ -329,7 +331,7 @@ export function LabView({
               Thử ngay trước khi mở AI · {lab.simulatorMeta.title}
             </h2>
             <p className="max-w-[74ch] text-sm leading-relaxed text-[#5E626E]">
-              {lab.simulatorMeta.instruction}
+              {renderInlineCode(lab.simulatorMeta.instruction)}
             </p>
           </div>
 
@@ -375,7 +377,7 @@ export function LabView({
 
                 <ol className="list-decimal space-y-1.5 pl-5 text-sm leading-relaxed text-[#3B3E47]">
                   {lab.experiment.trackA.steps.map((s) => (
-                    <li key={s}>{s}</li>
+                    <li key={s}>{renderInlineCode(s)}</li>
                   ))}
                 </ol>
 
@@ -397,7 +399,7 @@ export function LabView({
                 </div>
               </div>
 
-              <p className="mt-4 text-xs text-[#5E626E]">{lab.experiment.trackA.note}</p>
+              <p className="mt-4 text-xs text-[#5E626E]">{renderInlineCode(lab.experiment.trackA.note)}</p>
             </div>
 
             {/* Track B */}
@@ -414,7 +416,7 @@ export function LabView({
 
                 <ol className="list-decimal space-y-1.5 pl-5 text-sm leading-relaxed text-[#3B3E47]">
                   {lab.experiment.trackB.steps.map((s) => (
-                    <li key={s}>{s}</li>
+                    <li key={s}>{renderInlineCode(s)}</li>
                   ))}
                 </ol>
 
@@ -439,7 +441,7 @@ export function LabView({
               </div>
 
               <p className="mt-4 text-xs font-medium" style={{ color: phase.accent }}>
-                {lab.experiment.trackB.note}
+                {renderInlineCode(lab.experiment.trackB.note)}
               </p>
             </div>
           </div>
@@ -471,7 +473,7 @@ export function LabView({
                   THỬ THÁCH THỰC CHIẾN · LV {lab.difficultyLevel} · KHÔNG RẬP KHUÔN
                 </div>
                 <h3 className="mt-1 text-xl font-extrabold text-[#14151A]">
-                  {lab.bossChallenge.title}
+                  {renderInlineCode(lab.bossChallenge.title)}
                 </h3>
               </div>
 
@@ -502,15 +504,21 @@ export function LabView({
             <div className="mt-4 grid grid-cols-1 gap-4 md:grid-cols-3">
               <div className="space-y-1">
                 <div className="font-mono text-[11px] font-bold text-[#5E626E]">TÌNH HUỐNG THẬT</div>
-                <p className="text-sm leading-relaxed text-[#14151A]">{lab.bossChallenge.scenario}</p>
+                <p className="text-sm leading-relaxed text-[#14151A]">
+                  {renderInlineCode(lab.bossChallenge.scenario)}
+                </p>
               </div>
               <div className="space-y-1">
                 <div className="font-mono text-[11px] font-bold text-[#5E626E]">RÀNG BUỘC KHÓ</div>
-                <p className="text-sm leading-relaxed text-[#14151A]">{lab.bossChallenge.constraint}</p>
+                <p className="text-sm leading-relaxed text-[#14151A]">
+                  {renderInlineCode(lab.bossChallenge.constraint)}
+                </p>
               </div>
               <div className="space-y-1">
                 <div className="font-mono text-[11px] font-bold text-[#0D766E]">TIÊU CHÍ QUA MÀN</div>
-                <p className="text-sm font-medium leading-relaxed text-[#14151A]">{lab.bossChallenge.passCriteria}</p>
+                <p className="text-sm font-medium leading-relaxed text-[#14151A]">
+                  {renderInlineCode(lab.bossChallenge.passCriteria)}
+                </p>
               </div>
             </div>
 
@@ -522,15 +530,21 @@ export function LabView({
                 <div className="grid grid-cols-1 gap-3 md:grid-cols-3">
                   <div className="border border-[#DFDCD3] bg-white p-3">
                     <div className="font-mono text-[10px] font-bold text-[#A91D3A]">CƠ BẢN / CHƯA ĐẠT</div>
-                    <p className="mt-1 text-xs leading-relaxed text-[#3B3E47]">{artifact.rubric.basic}</p>
+                    <p className="mt-1 text-xs leading-relaxed text-[#3B3E47]">
+                      {renderInlineCode(artifact.rubric.basic)}
+                    </p>
                   </div>
                   <div className="border border-[#1E40AF] bg-[#EFF6FF] p-3">
                     <div className="font-mono text-[10px] font-bold text-[#1E40AF]">ĐẠT CHUẨN</div>
-                    <p className="mt-1 text-xs leading-relaxed text-[#14151A]">{artifact.rubric.pass}</p>
+                    <p className="mt-1 text-xs leading-relaxed text-[#14151A]">
+                      {renderInlineCode(artifact.rubric.pass)}
+                    </p>
                   </div>
                   <div className="border border-[#0D766E] bg-[#ECFEFC] p-3">
                     <div className="font-mono text-[10px] font-bold text-[#0D766E]">XUẤT SẮC</div>
-                    <p className="mt-1 text-xs font-medium leading-relaxed text-[#14151A]">{artifact.rubric.excellent}</p>
+                    <p className="mt-1 text-xs font-medium leading-relaxed text-[#14151A]">
+                      {renderInlineCode(artifact.rubric.excellent)}
+                    </p>
                   </div>
                 </div>
               </div>
@@ -562,12 +576,12 @@ export function LabView({
                   {lab.showcase.trackA.outputTitle}
                 </h3>
                 <p className="mt-2 whitespace-pre-line border border-[#DFDCD3] bg-white p-3.5 text-sm leading-relaxed text-[#3B3E47]">
-                  {lab.showcase.trackA.outputBody}
+                  {renderInlineCode(lab.showcase.trackA.outputBody)}
                 </p>
               </div>
               <ul className="mt-4 space-y-1.5 text-xs text-[#A91D3A]">
                 {lab.showcase.trackA.issuesOrWins.map((item) => (
-                  <li key={item}>– {item}</li>
+                  <li key={item}>– {renderInlineCode(item)}</li>
                 ))}
               </ul>
             </div>
@@ -584,12 +598,12 @@ export function LabView({
                   {lab.showcase.trackB.outputTitle}
                 </h3>
                 <p className="mt-2 whitespace-pre-line border border-[#DFDCD3] bg-[#FAF9F6] p-3.5 font-mono text-xs leading-relaxed text-[#14151A]">
-                  {lab.showcase.trackB.outputBody}
+                  {renderInlineCode(lab.showcase.trackB.outputBody)}
                 </p>
               </div>
               <ul className="mt-4 space-y-1.5 text-xs font-medium text-[#0D766E]">
                 {lab.showcase.trackB.issuesOrWins.map((item) => (
-                  <li key={item}>+ {item}</li>
+                  <li key={item}>+ {renderInlineCode(item)}</li>
                 ))}
               </ul>
             </div>
@@ -610,9 +624,9 @@ export function LabView({
               <tbody>
                 {lab.showcase.comparisonRows.map((row) => (
                   <tr key={row.criterion} className="border-b border-[#E5E1D8] last:border-b-0">
-                    <td className="p-3.5 font-bold text-[#14151A]">{row.criterion}</td>
-                    <td className="p-3.5 text-[#5E626E]">{row.trackA}</td>
-                    <td className="p-3.5 font-semibold text-[#14151A]">{row.trackB}</td>
+                    <td className="p-3.5 font-bold text-[#14151A]">{renderInlineCode(row.criterion)}</td>
+                    <td className="p-3.5 text-[#5E626E]">{renderInlineCode(row.trackA)}</td>
+                    <td className="p-3.5 font-semibold text-[#14151A]">{renderInlineCode(row.trackB)}</td>
                   </tr>
                 ))}
               </tbody>
@@ -632,7 +646,7 @@ export function LabView({
                   Tải ngay tệp khung cho Google Antigravity
                 </h2>
                 <p className="max-w-[74ch] text-sm text-[#5E626E]">
-                  {artifact.purpose} · Tự động gắn chủ đề cá nhân và công cụ bạn đã chọn.
+                  {renderInlineCode(artifact.purpose)} · Tự động gắn chủ đề cá nhân và công cụ bạn đã chọn.
                 </p>
               </div>
 
@@ -699,7 +713,7 @@ export function LabView({
                         className="mt-0.5 h-4 w-4 shrink-0 accent-[#14151A]"
                       />
                       <span className={`text-sm leading-relaxed ${checked ? 'font-semibold text-[#14151A] line-through opacity-70' : 'text-[#14151A]'}`}>
-                        {item}
+                        {renderInlineCode(item)}
                       </span>
                     </label>
                   </li>
@@ -769,7 +783,7 @@ export function LabView({
               )}
 
               <label className="block space-y-1">
-                <span className="text-xs font-bold text-[#3B3E47]">{lab.reflectionPrompt}</span>
+                <span className="text-xs font-bold text-[#3B3E47]">{renderInlineCode(lab.reflectionPrompt)}</span>
                 <textarea
                   rows={4}
                   value={state.reflection}

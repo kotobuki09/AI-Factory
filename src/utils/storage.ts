@@ -4,6 +4,20 @@ import type {
   LabDefinition,
   LabProgressState,
 } from '../types/curriculum';
+import {
+  countBonusChecks,
+  countCompletedBonusLabs,
+  normalizeBonusState,
+  type BonusProgressState,
+} from './bonus';
+import { normalizeDeepDiveStore, type DeepDiveStore } from './deep_dive';
+import {
+  calculateRubricScore,
+  countMidtermChecklist,
+  normalizeMidtermState,
+  type MidtermProgressState,
+} from './midterm';
+import { MIDTERM_RUBRIC } from '../data/midterm';
 
 export const PROFILE_STORAGE_KEY = 'personal_ai_agent_profile_v1';
 
@@ -205,10 +219,16 @@ export function formatLabSummary(
     .join('\n');
 }
 
+export interface PortfolioExtras {
+  bonusState?: BonusProgressState;
+  midtermState?: MidtermProgressState;
+}
+
 export function formatFullPortfolioReport(
   labs: LabDefinition[],
   labsState: Record<string, LabProgressState>,
-  profile: GlobalProjectProfile
+  profile: GlobalProjectProfile,
+  extras?: PortfolioExtras
 ): string {
   const overall = calculateOverallProgress(
     labs.map((l) => l.id),
@@ -232,8 +252,23 @@ export function formatFullPortfolioReport(
     profile.baselineTimeMinutes ? `Thời gian làm thủ công ban đầu: ${profile.baselineTimeMinutes} phút/lần` : '',
     `Tiến độ xác minh: ${overall.completedChecks} / ${overall.totalChecks} mục (${overall.percent}%) · ${overall.completedLabs} / ${labs.length} lab hoàn thành`,
     `Thử thách thực chiến đã vượt: ${conquered} / ${labs.length}`,
-    '',
   ].filter(Boolean);
+
+  if (extras?.bonusState) {
+    const bChecks = countBonusChecks(extras.bonusState);
+    const bLabs = countCompletedBonusLabs(extras.bonusState);
+    header.push(`Bài tập phụ thực chiến: ${bLabs} / 4 bài · ${bChecks.done} / ${bChecks.total} mục`);
+  }
+
+  if (extras?.midtermState) {
+    const mtScore = calculateRubricScore(extras.midtermState.rubricScores, MIDTERM_RUBRIC);
+    const mtReady = countMidtermChecklist(extras.midtermState);
+    header.push(
+      `Dự án giữa kỳ (Big Project): ${mtScore.earned} / ${mtScore.max} điểm (${mtScore.band}) · Sẵn sàng nộp ${mtReady.done} / ${mtReady.total} mục`
+    );
+  }
+
+  header.push('');
 
   const labLines = labs.map((lab) => {
     const st = labsState[lab.id] ?? createEmptyLabState();
@@ -246,7 +281,13 @@ export function formatFullPortfolioReport(
   return [...header, ...labLines].join('\n');
 }
 
-export function parseBackupPayload(jsonText: string, validLabIds: string[]): AppBackupPayload | null {
+export interface FullBackupPayload extends AppBackupPayload {
+  bonus?: BonusProgressState;
+  deepDive?: DeepDiveStore;
+  midterm?: MidtermProgressState;
+}
+
+export function parseBackupPayload(jsonText: string, validLabIds: string[]): FullBackupPayload | null {
   try {
     const parsed = JSON.parse(jsonText) as Record<string, unknown>;
     if (!parsed || typeof parsed !== 'object' || typeof parsed.labs !== 'object' || !parsed.labs) {
@@ -261,10 +302,13 @@ export function parseBackupPayload(jsonText: string, validLabIds: string[]): App
       }
     }
     return {
-      version: 1,
+      version: parsed.bonus || parsed.deepDive || parsed.midterm ? 2 : 1,
       exportedAt: typeof parsed.exportedAt === 'string' ? parsed.exportedAt : new Date().toISOString(),
       profile: normalizeProfile(parsed.profile),
       labs: normalizedLabs,
+      bonus: parsed.bonus ? normalizeBonusState(parsed.bonus) : undefined,
+      deepDive: parsed.deepDive ? normalizeDeepDiveStore(parsed.deepDive) : undefined,
+      midterm: parsed.midterm ? normalizeMidtermState(parsed.midterm) : undefined,
     };
   } catch {
     return null;

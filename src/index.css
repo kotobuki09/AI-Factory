@@ -158,9 +158,10 @@ h1, h2, h3 {
   outline-offset: 2px;
 }
 
-/* Print optimization for submitting/printing a lab sheet */
+/* Print optimization for submitting/printing a lab sheet or midterm brief */
 @media print {
   header,
+  footer,
   .no-print {
     display: none !important;
   }
@@ -171,5 +172,8 @@ h1, h2, h3 {
   .panel-frame-sm {
     box-shadow: none !important;
     border-color: #14151A !important;
+  }
+  section {
+    break-inside: avoid-page;
   }
 }

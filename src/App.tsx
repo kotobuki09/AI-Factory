@@ -4,8 +4,11 @@ import { MissionMapView } from './components/MissionMapView';
 import { LabView } from './components/LabView';
 import { PlanView } from './components/PlanView';
 import { BonusLabsView } from './components/BonusLabsView';
+import { BlueprintsView } from './components/BlueprintsView';
+import { MidtermProjectView } from './components/MidtermProjectView';
 import { ExportModal } from './components/ExportModal';
 import { ALL_LAB_IDS, ALL_LABS, getLabById } from './data/curriculum';
+import type { MajorBlueprint } from './data/blueprints';
 import { getPhaseMeta } from './data/phases';
 import {
   createEmptyBonusState,
@@ -20,6 +23,12 @@ import {
   type DeepDiveStore,
   type LabDeepState,
 } from './utils/deep_dive';
+import {
+  createEmptyMidtermState,
+  safeLoadMidtermState,
+  safeSaveMidtermState,
+  type MidtermProgressState,
+} from './utils/midterm';
 import {
   createEmptyLabState,
   createEmptyProfile,
@@ -36,6 +45,8 @@ function parseRouteFromHash(): string {
   if (!hash || hash === 'index.html') return 'map';
   if (hash === 'plan') return 'plan';
   if (hash === 'practice') return 'practice';
+  if (hash === 'blueprints') return 'blueprints';
+  if (hash === 'midterm') return 'midterm';
   if (getLabById(hash)) return hash;
   const matched = ALL_LABS.find((l) => l.fileName === hash);
   if (matched) return matched.id;
@@ -58,6 +69,9 @@ export default function App() {
   );
   const [bonusState, setBonusState] = useState<BonusProgressState>(() => safeLoadBonusState());
   const [deepStore, setDeepStore] = useState<DeepDiveStore>(() => safeLoadDeepDiveStore());
+  const [midtermState, setMidtermState] = useState<MidtermProgressState>(() =>
+    safeLoadMidtermState()
+  );
   const [exportOpen, setExportOpen] = useState(false);
   const [toast, setToast] = useState<string | null>(null);
 
@@ -81,9 +95,8 @@ export default function App() {
     const targetHash = nextRoute === 'map' ? '#/' : `#/${nextRoute}`;
     if (window.location.hash !== targetHash) {
       window.location.hash = targetHash;
-    } else {
-      window.scrollTo({ top: 0, behavior: 'auto' });
     }
+    window.scrollTo({ top: 0, behavior: 'auto' });
     setRoute(nextRoute);
   }, []);
 
@@ -91,6 +104,23 @@ export default function App() {
     setProfile(next);
     safeSaveProfile(next);
   }, []);
+
+  const handleApplyBlueprint = useCallback(
+    (blueprint: MajorBlueprint) => {
+      setProfile((prev) => {
+        const next: GlobalProjectProfile = {
+          ...prev,
+          personalTopic: blueprint.topicPreset,
+          primaryTool: blueprint.primaryTool,
+          baselineTimeMinutes: blueprint.baselineMinutes,
+        };
+        safeSaveProfile(next);
+        return next;
+      });
+      notify(`Đã áp dụng bản vẽ: ${blueprint.shortMajor}`);
+    },
+    [notify]
+  );
 
   const handleUpdateLabState = useCallback((labId: string, next: LabProgressState) => {
     setLabsState((prev) => ({ ...prev, [labId]: next }));
@@ -120,6 +150,17 @@ export default function App() {
     []
   );
 
+  const handleUpdateMidtermState = useCallback(
+    (updater: (prev: MidtermProgressState) => MidtermProgressState) => {
+      setMidtermState((prev) => {
+        const next = updater(prev);
+        safeSaveMidtermState(next);
+        return next;
+      });
+    },
+    []
+  );
+
   const handleImportJson = useCallback((raw: string): boolean => {
     const parsed = parseBackupPayload(raw, ALL_LAB_IDS);
     if (!parsed) return false;
@@ -135,6 +176,18 @@ export default function App() {
       }
       return merged;
     });
+    if (parsed.bonus) {
+      setBonusState(parsed.bonus);
+      safeSaveBonusState(parsed.bonus);
+    }
+    if (parsed.deepDive) {
+      setDeepStore(parsed.deepDive);
+      safeSaveDeepDiveStore(parsed.deepDive);
+    }
+    if (parsed.midterm) {
+      setMidtermState(parsed.midterm);
+      safeSaveMidtermState(parsed.midterm);
+    }
     return true;
   }, []);
 
@@ -154,10 +207,29 @@ export default function App() {
     safeSaveBonusState(emptyBonus);
     setDeepStore({});
     safeSaveDeepDiveStore({});
-    notify('Đã xóa toàn bộ tiến độ 13 lab và 4 bài tập phụ');
+    const emptyMidterm = createEmptyMidtermState();
+    setMidtermState(emptyMidterm);
+    safeSaveMidtermState(emptyMidterm);
+    notify('Đã xóa toàn bộ tiến độ 13 lab, 4 bài tập phụ và phiếu giữa kỳ');
   }, [notify]);
 
   const activeLab = getLabById(route);
+
+  useEffect(() => {
+    if (activeLab) {
+      document.title = `Lab ${String(activeLab.number).padStart(2, '0')} · ${activeLab.title} — Xưởng Agent`;
+    } else if (route === 'midterm') {
+      document.title = 'Dự án Giữa kỳ (Big Project) — Xưởng Agent';
+    } else if (route === 'blueprints') {
+      document.title = 'Xưởng Thiết kế — Xưởng Agent';
+    } else if (route === 'practice') {
+      document.title = 'Bài tập phụ thực chiến — Xưởng Agent';
+    } else if (route === 'plan') {
+      document.title = 'Lộ trình 13 tuần — Xưởng Agent';
+    } else {
+      document.title = 'Xưởng Agent — 13 bài thực hành tự xây Trợ lý AI cá nhân';
+    }
+  }, [activeLab, route]);
   const activeIndex = activeLab ? ALL_LABS.findIndex((l) => l.id === activeLab.id) : -1;
   const prevLab = activeIndex > 0 ? ALL_LABS[activeIndex - 1] : undefined;
   const nextLab = activeIndex >= 0 && activeIndex < ALL_LABS.length - 1 ? ALL_LABS[activeIndex + 1] : undefined;
@@ -165,6 +237,10 @@ export default function App() {
     ? getPhaseMeta(activeLab.phase).accent
     : route === 'practice'
     ? '#C8431B'
+    : route === 'blueprints'
+    ? '#0D766E'
+    : route === 'midterm'
+    ? '#A91D3A'
     : '#1E40AF';
 
   return (
@@ -173,13 +249,33 @@ export default function App() {
         currentRoute={route}
         onNavigate={navigate}
         onOpenExport={() => setExportOpen(true)}
-        showProgressBar={Boolean(activeLab) || route === 'practice'}
+        showProgressBar={
+          Boolean(activeLab) || route === 'practice' || route === 'blueprints' || route === 'midterm'
+        }
         accentColor={accentColor}
       />
 
       <main className="min-h-[calc(100vh-140px)]">
         {route === 'plan' ? (
           <PlanView onOpenLab={navigate} />
+        ) : route === 'midterm' ? (
+          <MidtermProjectView
+            profile={profile}
+            state={midtermState}
+            onUpdateState={handleUpdateMidtermState}
+            onOpenLab={navigate}
+            onOpenBlueprints={() => navigate('blueprints')}
+            onBackToMap={() => navigate('map')}
+            onNotify={notify}
+          />
+        ) : route === 'blueprints' ? (
+          <BlueprintsView
+            profile={profile}
+            onApplyBlueprint={handleApplyBlueprint}
+            onOpenLab={navigate}
+            onBackToMap={() => navigate('map')}
+            onNotify={notify}
+          />
         ) : route === 'practice' ? (
           <BonusLabsView
             profile={profile}
@@ -208,11 +304,14 @@ export default function App() {
             labs={ALL_LABS}
             labsState={labsState}
             bonusState={bonusState}
+            midtermState={midtermState}
             profile={profile}
             onUpdateProfile={handleUpdateProfile}
             onOpenLab={navigate}
             onOpenPlan={() => navigate('plan')}
             onOpenPractice={() => navigate('practice')}
+            onOpenBlueprints={() => navigate('blueprints')}
+            onOpenMidterm={() => navigate('midterm')}
           />
         )}
       </main>
@@ -227,6 +326,12 @@ export default function App() {
           <div className="flex items-center gap-5">
             <button type="button" onClick={() => navigate('map')} className="hover:text-[#14151A]">
               Bản đồ nhiệm vụ
+            </button>
+            <button type="button" onClick={() => navigate('midterm')} className="hover:text-[#14151A]">
+              Dự án giữa kỳ
+            </button>
+            <button type="button" onClick={() => navigate('blueprints')} className="hover:text-[#14151A]">
+              Xưởng Thiết kế
             </button>
             <button type="button" onClick={() => navigate('plan')} className="hover:text-[#14151A]">
               Lộ trình & Nâng cấp
@@ -246,6 +351,9 @@ export default function App() {
         onClose={() => setExportOpen(false)}
         labs={ALL_LABS}
         labsState={labsState}
+        bonusState={bonusState}
+        deepStore={deepStore}
+        midtermState={midtermState}
         profile={profile}
         onImportJson={handleImportJson}
         onResetAll={handleResetAll}

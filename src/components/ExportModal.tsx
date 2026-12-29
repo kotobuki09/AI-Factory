@@ -1,6 +1,10 @@
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Check, Copy, Download, Upload, X } from 'lucide-react';
 import { formatFullPortfolioReport } from '../utils/storage';
+import { copyTextToClipboard, downloadTextFile } from '../utils/clipboard';
+import type { BonusProgressState } from '../utils/bonus';
+import type { DeepDiveStore } from '../utils/deep_dive';
+import type { MidtermProgressState } from '../utils/midterm';
 import type {
   GlobalProjectProfile,
   LabDefinition,
@@ -12,6 +16,9 @@ interface ExportModalProps {
   onClose: () => void;
   labs: LabDefinition[];
   labsState: Record<string, LabProgressState>;
+  bonusState: BonusProgressState;
+  deepStore: DeepDiveStore;
+  midtermState: MidtermProgressState;
   profile: GlobalProjectProfile;
   onImportJson: (raw: string) => boolean;
   onResetAll: () => void;
@@ -23,6 +30,9 @@ export function ExportModal({
   onClose,
   labs,
   labsState,
+  bonusState,
+  deepStore,
+  midtermState,
   profile,
   onImportJson,
   onResetAll,
@@ -32,36 +42,49 @@ export function ExportModal({
   const [confirmResetAll, setConfirmResetAll] = useState(false);
   const fileRef = useRef<HTMLInputElement | null>(null);
 
+  useEffect(() => {
+    if (!open) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') onClose();
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [open, onClose]);
+
   if (!open) return null;
 
-  const reportText = formatFullPortfolioReport(labs, labsState, profile);
+  const reportText = formatFullPortfolioReport(labs, labsState, profile, {
+    bonusState,
+    midtermState,
+  });
 
-  const handleCopyReport = () => {
-    navigator.clipboard?.writeText(reportText).catch(() => {});
-    setCopied(true);
-    onNotify('Đã sao chép báo cáo tổng hợp toàn khóa');
-    setTimeout(() => setCopied(false), 1800);
+  const handleCopyReport = async () => {
+    const ok = await copyTextToClipboard(reportText);
+    setCopied(ok);
+    onNotify(ok ? 'Đã sao chép báo cáo tổng hợp toàn khóa' : 'Không thể sao chép tự động');
+    window.setTimeout(() => setCopied(false), 1800);
   };
 
   const handleDownloadJson = () => {
     const payload = JSON.stringify(
       {
-        version: 1,
+        version: 2,
         exportedAt: new Date().toISOString(),
         profile,
         labs: labsState,
+        bonus: bonusState,
+        deepDive: deepStore,
+        midterm: midtermState,
       },
       null,
       2
     );
-    const blob = new Blob([payload], { type: 'application/json' });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = `xuong-agent-progress-${new Date().toISOString().slice(0, 10)}.json`;
-    a.click();
-    URL.revokeObjectURL(url);
-    onNotify('Đã tải xuống bản sao lưu JSON');
+    downloadTextFile(
+      `xuong-agent-backup-${new Date().toISOString().slice(0, 10)}.json`,
+      payload,
+      'application/json;charset=utf-8'
+    );
+    onNotify('Đã tải bản sao lưu đầy đủ (v2: 13 lab, bài phụ, sâu & giữa kỳ)');
   };
 
   const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -96,31 +119,28 @@ export function ExportModal({
       '',
       reportText,
     ].join('\n');
-    const blob = new Blob([lines], { type: 'text/markdown;charset=utf-8' });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = 'README.md';
-    a.click();
-    URL.revokeObjectURL(url);
+    downloadTextFile('README.md', lines);
     onNotify('Đã tải xuống README.md cá nhân');
   };
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4 no-print"
       role="dialog"
       aria-modal="true"
       aria-labelledby="export-dialog-title"
+      onClick={(e) => {
+        if (e.target === e.currentTarget) onClose();
+      }}
     >
-      <div className="panel-editorial max-h-[90vh] w-full max-w-2xl overflow-y-auto p-6">
+      <div className="panel-editorial max-h-[90vh] w-full max-w-2xl overflow-y-auto border-[1.5px] border-[#14151A] p-6 shadow-[6px_6px_0px_#14151A]">
         <div className="flex items-start justify-between gap-4 border-b border-[#DFDCD3] pb-4">
           <div>
             <h2 id="export-dialog-title" className="text-xl font-extrabold text-[#14151A]">
-              Xuất báo cáo & sao lưu tiến độ
+              Xuất báo cáo & sao lưu toàn bộ tiến độ
             </h2>
             <p className="mt-1 text-xs text-[#5E626E]">
-              Dùng để nộp tổng kết Xưởng Agent lên LMS, tải README.md cá nhân hoặc mang tiến độ sang máy phòng lab khác.
+              Bao gồm đủ 13 lab, thử thách, 4 bài tập phụ, bài học chuyên sâu và phiếu Dự án Giữa kỳ. Hỗ trợ khôi phục cả tệp sao lưu cũ (v1) lẫn mới (v2).
             </p>
           </div>
           <button
@@ -140,41 +160,41 @@ export function ExportModal({
             </pre>
           </div>
 
-          <div className="flex flex-wrap gap-2.5">
+          <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
             <button
               type="button"
               onClick={handleCopyReport}
-              className="inline-flex items-center gap-2 border-[1.5px] border-[#14151A] bg-[#1E40AF] px-4 py-2 text-xs font-bold text-white"
+              className="inline-flex items-center justify-center gap-1.5 border-[1.5px] border-[#14151A] bg-[#1E40AF] px-2.5 py-2.5 text-xs font-bold text-white hover:opacity-90"
             >
-              {copied ? <Check className="h-4 w-4" /> : <Copy className="h-4 w-4" />}
-              {copied ? 'Đã copy báo cáo' : 'Copy Markdown'}
+              {copied ? <Check className="h-3.5 w-3.5 shrink-0" /> : <Copy className="h-3.5 w-3.5 shrink-0" />}
+              <span className="truncate">{copied ? 'Đã copy' : 'Copy Markdown'}</span>
             </button>
 
             <button
               type="button"
               onClick={handleDownloadReadme}
-              className="inline-flex items-center gap-2 border-[1.5px] border-[#14151A] bg-[#0D766E] px-4 py-2 text-xs font-bold text-white"
+              className="inline-flex items-center justify-center gap-1.5 border-[1.5px] border-[#14151A] bg-[#0D766E] px-2.5 py-2.5 text-xs font-bold text-white hover:opacity-90"
             >
-              <Download className="h-4 w-4" />
-              Tải README.md
+              <Download className="h-3.5 w-3.5 shrink-0" />
+              <span className="truncate">Tải README.md</span>
             </button>
 
             <button
               type="button"
               onClick={handleDownloadJson}
-              className="inline-flex items-center gap-2 border-[1.5px] border-[#14151A] bg-white px-4 py-2 text-xs font-bold text-[#14151A] hover:bg-[#F3F1EC]"
+              className="inline-flex items-center justify-center gap-1.5 border-[1.5px] border-[#14151A] bg-white px-2.5 py-2.5 text-xs font-bold text-[#14151A] hover:bg-[#F3F1EC]"
             >
-              <Download className="h-4 w-4" />
-              Tải JSON backup
+              <Download className="h-3.5 w-3.5 shrink-0" />
+              <span className="truncate">Tải backup v2</span>
             </button>
 
             <button
               type="button"
               onClick={() => fileRef.current?.click()}
-              className="inline-flex items-center gap-2 border-[1.5px] border-[#14151A] bg-white px-4 py-2 text-xs font-bold text-[#14151A] hover:bg-[#F3F1EC]"
+              className="inline-flex items-center justify-center gap-1.5 border-[1.5px] border-[#14151A] bg-white px-2.5 py-2.5 text-xs font-bold text-[#14151A] hover:bg-[#F3F1EC]"
             >
-              <Upload className="h-4 w-4" />
-              Nhập JSON backup
+              <Upload className="h-3.5 w-3.5 shrink-0" />
+              <span className="truncate">Nhập JSON</span>
             </button>
             <input
               ref={fileRef}
@@ -193,7 +213,7 @@ export function ExportModal({
                 onClick={() => setConfirmResetAll(true)}
                 className="text-xs font-bold text-[#A91D3A] underline underline-offset-4"
               >
-                Xóa toàn bộ tiến độ 13 lab
+                Xóa toàn bộ tiến độ
               </button>
             ) : (
               <div className="flex items-center gap-2">

@@ -78,3 +78,21 @@ test('countConqueredBosses counts only pass and excellent statuses', () => {
   };
   assert.equal(countConqueredBosses(ids, state), 2);
 });
+
+test('parseBackupPayload v2 preserves bonus, deepDive, and midterm state safely', () => {
+  const payload = JSON.stringify({
+    version: 2,
+    profile: { ...createEmptyProfile(), studentName: 'Bình', personalTopic: 'Phân tích PDF' },
+    labs: { lab01: { checks: [true, true, true, true, true] } },
+    bonus: { modelQuizBest: 5, labs: { 'model-pick': { checks: [true, false, true] } } },
+    deepDive: { lab01: { tierChecks: [true, true, false], quizPicks: { q1: 1 } } },
+    midterm: { domain: 'life', baselineMinutes: '50', agentMinutes: '15', rubricScores: { problem_arch: 'excellent' } },
+  });
+  const parsed = parseBackupPayload(payload, ['lab01']);
+  assert.ok(parsed);
+  assert.equal(parsed.version, 2);
+  assert.equal(parsed.bonus?.modelQuizBest, 4);
+  assert.equal(parsed.deepDive?.lab01?.quizPicks.q1, 1);
+  assert.equal(parsed.midterm?.domain, 'life');
+  assert.equal(parsed.midterm?.rubricScores.problem_arch, 'excellent');
+});

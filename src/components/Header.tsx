@@ -36,8 +36,8 @@ export function Header({
   const navItems = [
     { label: 'Bản đồ', route: 'map' },
     { label: 'Lộ trình', route: 'plan' },
+    { label: 'Bài tập phụ', route: 'practice' },
     { label: 'Lab 01', route: 'lab01' },
-    { label: 'Lab 05', route: 'lab05' },
     { label: 'Lab 13', route: 'lab13' },
   ];
 

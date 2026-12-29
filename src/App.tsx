@@ -3,9 +3,16 @@ import { Header } from './components/Header';
 import { MissionMapView } from './components/MissionMapView';
 import { LabView } from './components/LabView';
 import { PlanView } from './components/PlanView';
+import { BonusLabsView } from './components/BonusLabsView';
 import { ExportModal } from './components/ExportModal';
 import { ALL_LAB_IDS, ALL_LABS, getLabById } from './data/curriculum';
 import { getPhaseMeta } from './data/phases';
+import {
+  createEmptyBonusState,
+  safeLoadBonusState,
+  safeSaveBonusState,
+  type BonusProgressState,
+} from './utils/bonus';
 import {
   createEmptyLabState,
   createEmptyProfile,
@@ -21,6 +28,7 @@ function parseRouteFromHash(): string {
   const hash = window.location.hash.replace(/^#\/?/, '').trim();
   if (!hash || hash === 'index.html') return 'map';
   if (hash === 'plan') return 'plan';
+  if (hash === 'practice') return 'practice';
   if (getLabById(hash)) return hash;
   const matched = ALL_LABS.find((l) => l.fileName === hash);
   if (matched) return matched.id;
@@ -41,6 +49,7 @@ export default function App() {
   const [labsState, setLabsState] = useState<Record<string, LabProgressState>>(() =>
     loadAllLabsState()
   );
+  const [bonusState, setBonusState] = useState<BonusProgressState>(() => safeLoadBonusState());
   const [exportOpen, setExportOpen] = useState(false);
   const [toast, setToast] = useState<string | null>(null);
 
@@ -80,6 +89,17 @@ export default function App() {
     safeSaveLabState(labId, next);
   }, []);
 
+  const handleUpdateBonusState = useCallback(
+    (updater: BonusProgressState | ((prev: BonusProgressState) => BonusProgressState)) => {
+      setBonusState((prev) => {
+        const next = typeof updater === 'function' ? updater(prev) : updater;
+        safeSaveBonusState(next);
+        return next;
+      });
+    },
+    []
+  );
+
   const handleImportJson = useCallback((raw: string): boolean => {
     const parsed = parseBackupPayload(raw, ALL_LAB_IDS);
     if (!parsed) return false;
@@ -109,14 +129,21 @@ export default function App() {
       safeSaveLabState(id, empty);
     }
     setLabsState(resetMap);
-    notify('Đã xóa toàn bộ tiến độ 13 lab');
+    const emptyBonus = createEmptyBonusState();
+    setBonusState(emptyBonus);
+    safeSaveBonusState(emptyBonus);
+    notify('Đã xóa toàn bộ tiến độ 13 lab và 4 bài tập phụ');
   }, [notify]);
 
   const activeLab = getLabById(route);
   const activeIndex = activeLab ? ALL_LABS.findIndex((l) => l.id === activeLab.id) : -1;
   const prevLab = activeIndex > 0 ? ALL_LABS[activeIndex - 1] : undefined;
   const nextLab = activeIndex >= 0 && activeIndex < ALL_LABS.length - 1 ? ALL_LABS[activeIndex + 1] : undefined;
-  const accentColor = activeLab ? getPhaseMeta(activeLab.phase).accent : '#1E40AF';
+  const accentColor = activeLab
+    ? getPhaseMeta(activeLab.phase).accent
+    : route === 'practice'
+    ? '#C8431B'
+    : '#1E40AF';
 
   return (
     <div className="min-h-screen bg-[#FAF9F6] text-[#14151A]">
@@ -124,13 +151,21 @@ export default function App() {
         currentRoute={route}
         onNavigate={navigate}
         onOpenExport={() => setExportOpen(true)}
-        showProgressBar={Boolean(activeLab)}
+        showProgressBar={Boolean(activeLab) || route === 'practice'}
         accentColor={accentColor}
       />
 
       <main className="min-h-[calc(100vh-140px)]">
         {route === 'plan' ? (
           <PlanView onOpenLab={navigate} />
+        ) : route === 'practice' ? (
+          <BonusLabsView
+            profile={profile}
+            bonusState={bonusState}
+            onUpdateBonusState={handleUpdateBonusState}
+            onNavigate={navigate}
+            onNotify={notify}
+          />
         ) : activeLab ? (
           <LabView
             lab={activeLab}
@@ -148,10 +183,12 @@ export default function App() {
           <MissionMapView
             labs={ALL_LABS}
             labsState={labsState}
+            bonusState={bonusState}
             profile={profile}
             onUpdateProfile={handleUpdateProfile}
             onOpenLab={navigate}
             onOpenPlan={() => navigate('plan')}
+            onOpenPractice={() => navigate('practice')}
           />
         )}
       </main>
@@ -169,6 +206,9 @@ export default function App() {
             </button>
             <button type="button" onClick={() => navigate('plan')} className="hover:text-[#14151A]">
               Lộ trình & Nâng cấp
+            </button>
+            <button type="button" onClick={() => navigate('practice')} className="hover:text-[#14151A]">
+              Bài tập phụ
             </button>
             <button type="button" onClick={() => setExportOpen(true)} className="hover:text-[#14151A]">
               Sao lưu dữ liệu

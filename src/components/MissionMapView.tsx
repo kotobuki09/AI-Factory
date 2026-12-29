@@ -9,6 +9,11 @@ import {
   countLabChecks,
   getLabStatus,
 } from '../utils/storage';
+import {
+  countBonusChecks,
+  countCompletedBonusLabs,
+  type BonusProgressState,
+} from '../utils/bonus';
 import type {
   GlobalProjectProfile,
   LabDefinition,
@@ -19,10 +24,12 @@ import type {
 interface MissionMapViewProps {
   labs: LabDefinition[];
   labsState: Record<string, LabProgressState>;
+  bonusState: BonusProgressState;
   profile: GlobalProjectProfile;
   onUpdateProfile: (next: GlobalProjectProfile) => void;
   onOpenLab: (labId: string) => void;
   onOpenPlan: () => void;
+  onOpenPractice: () => void;
 }
 
 const LEVEL_SEGMENTS = [1, 2, 3, 4, 5] as const;
@@ -30,10 +37,12 @@ const LEVEL_SEGMENTS = [1, 2, 3, 4, 5] as const;
 export function MissionMapView({
   labs,
   labsState,
+  bonusState,
   profile,
   onUpdateProfile,
   onOpenLab,
   onOpenPlan,
+  onOpenPractice,
 }: MissionMapViewProps) {
   const [phaseFilter, setPhaseFilter] = useState<'all' | PhaseId>('all');
   const [levelFilter, setLevelFilter] = useState<'all' | '1-2' | '3' | '4-5'>('all');
@@ -43,6 +52,8 @@ export function MissionMapView({
   const labIds = labs.map((l) => l.id);
   const overall = calculateOverallProgress(labIds, labsState);
   const bossConquered = countConqueredBosses(labIds, labsState);
+  const bonusChecks = countBonusChecks(bonusState);
+  const bonusDoneLabs = countCompletedBonusLabs(bonusState);
 
   const nextUnfinishedLab = labs.find((l) => countLabChecks(labsState[l.id]) < 5) ?? labs[0];
   const visiblePhases = phaseFilter === 'all' ? PHASES : PHASES.filter((p) => p.id === phaseFilter);
@@ -227,6 +238,35 @@ export function MissionMapView({
               </button>
             );
           })}
+        </div>
+      </section>
+
+      {/* Supplemental Practical Exercises Banner */}
+      <section className="border-[1.5px] border-[#14151A] bg-white p-5 shadow-[4px_4px_0px_#C8431B] sm:p-6">
+        <div className="flex flex-col justify-between gap-4 lg:flex-row lg:items-center">
+          <div className="space-y-1.5">
+            <div className="flex flex-wrap items-center gap-2 font-mono text-xs font-bold">
+              <span className="text-[#C8431B]">4 BÀI TẬP PHỤ MỞ RỘNG</span>
+              <span className="text-[#9CA3AF]">·</span>
+              <span className="tabular-nums text-[#14151A]">
+                {bonusDoneLabs} / 4 bài · {bonusChecks.done} / {bonusChecks.total} mục
+              </span>
+            </div>
+            <h2 className="text-xl font-extrabold text-[#14151A]">
+              Bài tập phụ thực chiến (chọn công cụ, sửa prompt lỗi, bóc tin nhắn nhóm & test người dùng)
+            </h2>
+            <p className="max-w-[74ch] text-sm text-[#3B3E47]">
+              Bổ sung 4 kỹ năng thực tế ngoài 13 bài chính: chọn đúng mô hình miễn phí, bắt bệnh & viết lại prompt hỏng, chuyển đoạn chat lộn xộn sang bảng/JSON và viết Case Study 1 trang từ lần test thật.
+            </p>
+          </div>
+          <button
+            type="button"
+            onClick={onOpenPractice}
+            className="inline-flex shrink-0 items-center justify-center gap-2 border-[1.5px] border-[#14151A] bg-[#C8431B] px-5 py-3 text-sm font-bold text-white transition-opacity hover:opacity-90"
+          >
+            Mở 4 bài tập phụ
+            <ArrowRight className="h-4 w-4" />
+          </button>
         </div>
       </section>
 

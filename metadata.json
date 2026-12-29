@@ -1,0 +1,6 @@
+{
+  "name": "Personal AI Agent Lab — 13-Lab Curriculum",
+  "description": "Khóa học tương tác 13 bài thực hành giúp sinh viên xây dựng Personal AI Agent hoàn chỉnh từ prompting cơ bản đến hệ thống có đo lường và bảo vệ Live Demo.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

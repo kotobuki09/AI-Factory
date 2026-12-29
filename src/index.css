@@ -1,0 +1,175 @@
+@import "tailwindcss";
+
+@theme {
+  --font-sans: "Be Vietnam Pro", system-ui, -apple-system, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
+
+  --color-ink: #14151A;
+  --color-ink-soft: #3F4450;
+  --color-ink-muted: #686E7C;
+  --color-paper: #FAF9F6;
+  --color-paper-warm: #F3F1EC;
+  --color-surface: #FFFFFF;
+  --color-rule: #E0DDD5;
+  --color-rule-strong: #14151A;
+
+  --color-phase-1: #1E40AF;
+  --color-phase-1-soft: #EEF2FF;
+  --color-phase-2: #0D766E;
+  --color-phase-2-soft: #ECFEFC;
+  --color-phase-3: #C8431B;
+  --color-phase-3-soft: #FFF4EF;
+  --color-phase-4: #A91D3A;
+  --color-phase-4-soft: #FFF1F3;
+}
+
+:root {
+  color-scheme: light;
+}
+
+html {
+  scroll-behavior: smooth;
+  font-family: var(--font-sans);
+  background-color: #FAF9F6;
+  color: #14151A;
+}
+
+/* Subtle Japanese editorial screentone dots on warm archival paper */
+.bg-halftone {
+  background-image: radial-gradient(rgba(20, 21, 26, 0.075) 1px, transparent 1px);
+  background-size: 14px 14px;
+}
+
+.bg-halftone-soft {
+  background-image: radial-gradient(rgba(20, 21, 26, 0.045) 1px, transparent 1px);
+  background-size: 16px 16px;
+}
+
+/* Reserved crisp offset frame strictly for primary focal stages (Hero, Simulator, Track B) */
+.panel-frame {
+  background-color: #FFFFFF;
+  border: 1.5px solid #14151A;
+  box-shadow: 4px 4px 0px #14151A;
+}
+
+.panel-frame-sm {
+  background-color: #FFFFFF;
+  border: 1.5px solid #14151A;
+  box-shadow: 2.5px 2.5px 0px #14151A;
+}
+
+.panel-editorial {
+  background-color: #FFFFFF;
+  border: 1px solid #DFDCD3;
+}
+
+/* Diagonal speed-line hatching used subtly inside technical diagrams */
+.speed-lines {
+  background-image: repeating-linear-gradient(
+    -32deg,
+    transparent,
+    transparent 11px,
+    rgba(20, 21, 26, 0.032) 11px,
+    rgba(20, 21, 26, 0.032) 12.5px
+  );
+}
+
+/* Balanced editorial headings */
+h1, h2, h3 {
+  text-wrap: balance;
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Scrollbar styling for quick-jump lab ribbon */
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+
+/* Custom compositor-only animations for SVG flow diagrams */
+@keyframes dash-flow {
+  from {
+    stroke-dashoffset: 24;
+  }
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
+@keyframes gentle-float {
+  0%, 100% {
+    transform: translateY(0px);
+  }
+  50% {
+    transform: translateY(-4px);
+  }
+}
+
+@keyframes pulse-node {
+  0%, 100% {
+    opacity: 0.78;
+    transform: scale(1);
+  }
+  50% {
+    opacity: 1;
+    transform: scale(1.05);
+  }
+}
+
+.animate-dash-flow {
+  animation: dash-flow 1.4s linear infinite;
+}
+
+.animate-dash-flow-fast {
+  animation: dash-flow 0.85s linear infinite;
+}
+
+.animate-gentle-float {
+  animation: gentle-float 3.4s ease-in-out infinite;
+}
+
+.animate-pulse-node {
+  animation: pulse-node 2.4s ease-in-out infinite;
+  transform-box: fill-box;
+  transform-origin: center;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+  .animate-dash-flow,
+  .animate-dash-flow-fast,
+  .animate-gentle-float,
+  .animate-pulse-node {
+    animation: none !important;
+  }
+}
+
+/* Clean accessible focus rings */
+:focus-visible {
+  outline: 2.5px solid #1E40AF;
+  outline-offset: 2px;
+}
+
+/* Print optimization for submitting/printing a lab sheet */
+@media print {
+  header,
+  .no-print {
+    display: none !important;
+  }
+  body {
+    background: #FFFFFF !important;
+  }
+  .panel-frame,
+  .panel-frame-sm {
+    box-shadow: none !important;
+    border-color: #14151A !important;
+  }
+}

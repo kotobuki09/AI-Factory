@@ -1,0 +1,202 @@
+import { useCallback, useEffect, useState } from 'react';
+import { Header } from './components/Header';
+import { MissionMapView } from './components/MissionMapView';
+import { LabView } from './components/LabView';
+import { PlanView } from './components/PlanView';
+import { ExportModal } from './components/ExportModal';
+import { ALL_LAB_IDS, ALL_LABS, getLabById } from './data/curriculum';
+import { getPhaseMeta } from './data/phases';
+import {
+  createEmptyLabState,
+  createEmptyProfile,
+  parseBackupPayload,
+  safeLoadLabState,
+  safeLoadProfile,
+  safeSaveLabState,
+  safeSaveProfile,
+} from './utils/storage';
+import type { GlobalProjectProfile, LabProgressState } from './types/curriculum';
+
+function parseRouteFromHash(): string {
+  const hash = window.location.hash.replace(/^#\/?/, '').trim();
+  if (!hash || hash === 'index.html') return 'map';
+  if (hash === 'plan') return 'plan';
+  if (getLabById(hash)) return hash;
+  const matched = ALL_LABS.find((l) => l.fileName === hash);
+  if (matched) return matched.id;
+  return 'map';
+}
+
+function loadAllLabsState(): Record<string, LabProgressState> {
+  const map: Record<string, LabProgressState> = {};
+  for (const id of ALL_LAB_IDS) {
+    map[id] = safeLoadLabState(id);
+  }
+  return map;
+}
+
+export default function App() {
+  const [route, setRoute] = useState<string>(() => parseRouteFromHash());
+  const [profile, setProfile] = useState<GlobalProjectProfile>(() => safeLoadProfile());
+  const [labsState, setLabsState] = useState<Record<string, LabProgressState>>(() =>
+    loadAllLabsState()
+  );
+  const [exportOpen, setExportOpen] = useState(false);
+  const [toast, setToast] = useState<string | null>(null);
+
+  const notify = useCallback((msg: string) => {
+    setToast(msg);
+    window.setTimeout(() => {
+      setToast((prev) => (prev === msg ? null : prev));
+    }, 2400);
+  }, []);
+
+  useEffect(() => {
+    const onHashChange = () => {
+      setRoute(parseRouteFromHash());
+      window.scrollTo({ top: 0, behavior: 'auto' });
+    };
+    window.addEventListener('hashchange', onHashChange);
+    return () => window.removeEventListener('hashchange', onHashChange);
+  }, []);
+
+  const navigate = useCallback((nextRoute: string) => {
+    const targetHash = nextRoute === 'map' ? '#/' : `#/${nextRoute}`;
+    if (window.location.hash !== targetHash) {
+      window.location.hash = targetHash;
+    } else {
+      window.scrollTo({ top: 0, behavior: 'auto' });
+    }
+    setRoute(nextRoute);
+  }, []);
+
+  const handleUpdateProfile = useCallback((next: GlobalProjectProfile) => {
+    setProfile(next);
+    safeSaveProfile(next);
+  }, []);
+
+  const handleUpdateLabState = useCallback((labId: string, next: LabProgressState) => {
+    setLabsState((prev) => ({ ...prev, [labId]: next }));
+    safeSaveLabState(labId, next);
+  }, []);
+
+  const handleImportJson = useCallback((raw: string): boolean => {
+    const parsed = parseBackupPayload(raw, ALL_LAB_IDS);
+    if (!parsed) return false;
+    setProfile(parsed.profile);
+    safeSaveProfile(parsed.profile);
+    setLabsState((prev) => {
+      const merged = { ...prev };
+      for (const id of ALL_LAB_IDS) {
+        if (parsed.labs[id]) {
+          merged[id] = parsed.labs[id];
+          safeSaveLabState(id, parsed.labs[id]);
+        }
+      }
+      return merged;
+    });
+    return true;
+  }, []);
+
+  const handleResetAll = useCallback(() => {
+    const emptyProfile = createEmptyProfile();
+    setProfile(emptyProfile);
+    safeSaveProfile(emptyProfile);
+    const resetMap: Record<string, LabProgressState> = {};
+    for (const id of ALL_LAB_IDS) {
+      const empty = createEmptyLabState();
+      resetMap[id] = empty;
+      safeSaveLabState(id, empty);
+    }
+    setLabsState(resetMap);
+    notify('Đã xóa toàn bộ tiến độ 13 lab');
+  }, [notify]);
+
+  const activeLab = getLabById(route);
+  const activeIndex = activeLab ? ALL_LABS.findIndex((l) => l.id === activeLab.id) : -1;
+  const prevLab = activeIndex > 0 ? ALL_LABS[activeIndex - 1] : undefined;
+  const nextLab = activeIndex >= 0 && activeIndex < ALL_LABS.length - 1 ? ALL_LABS[activeIndex + 1] : undefined;
+  const accentColor = activeLab ? getPhaseMeta(activeLab.phase).accent : '#1E40AF';
+
+  return (
+    <div className="min-h-screen bg-[#FAF9F6] text-[#14151A]">
+      <Header
+        currentRoute={route}
+        onNavigate={navigate}
+        onOpenExport={() => setExportOpen(true)}
+        showProgressBar={Boolean(activeLab)}
+        accentColor={accentColor}
+      />
+
+      <main className="min-h-[calc(100vh-140px)]">
+        {route === 'plan' ? (
+          <PlanView onOpenLab={navigate} />
+        ) : activeLab ? (
+          <LabView
+            lab={activeLab}
+            allLabs={ALL_LABS}
+            labsState={labsState}
+            prevLab={prevLab}
+            nextLab={nextLab}
+            state={labsState[activeLab.id] ?? createEmptyLabState()}
+            profile={profile}
+            onUpdateState={(next) => handleUpdateLabState(activeLab.id, next)}
+            onNavigate={navigate}
+            onNotify={notify}
+          />
+        ) : (
+          <MissionMapView
+            labs={ALL_LABS}
+            labsState={labsState}
+            profile={profile}
+            onUpdateProfile={handleUpdateProfile}
+            onOpenLab={navigate}
+            onOpenPlan={() => navigate('plan')}
+          />
+        )}
+      </main>
+
+      <footer className="mt-12 border-t-[1.5px] border-[#14151A] bg-white">
+        <div className="mx-auto flex max-w-[1400px] flex-wrap items-center justify-between gap-4 px-4 py-6 text-xs text-[#5E626E] sm:px-6">
+          <div className="flex flex-wrap items-center gap-2">
+            <span className="font-bold text-[#14151A]">Xưởng Agent</span>
+            <span aria-hidden="true">·</span>
+            <span>Giáo trình thực hành 13 thử thách (LV 1 → LV 5)</span>
+          </div>
+          <div className="flex items-center gap-5">
+            <button type="button" onClick={() => navigate('map')} className="hover:text-[#14151A]">
+              Bản đồ nhiệm vụ
+            </button>
+            <button type="button" onClick={() => navigate('plan')} className="hover:text-[#14151A]">
+              Lộ trình & Nâng cấp
+            </button>
+            <button type="button" onClick={() => setExportOpen(true)} className="hover:text-[#14151A]">
+              Sao lưu dữ liệu
+            </button>
+          </div>
+        </div>
+      </footer>
+
+      <ExportModal
+        open={exportOpen}
+        onClose={() => setExportOpen(false)}
+        labs={ALL_LABS}
+        labsState={labsState}
+        profile={profile}
+        onImportJson={handleImportJson}
+        onResetAll={handleResetAll}
+        onNotify={notify}
+      />
+
+      {toast && (
+        <div
+          role="status"
+          aria-live="polite"
+          className="fixed right-4 bottom-4 z-50 border-[1.5px] border-[#14151A] bg-[#14151A] px-4 py-2.5 font-mono text-xs font-semibold text-white shadow-[3px_3px_0px_#1E40AF]"
+        >
+          {toast}
+        </div>
+      )}
+    </div>
+  );
+}

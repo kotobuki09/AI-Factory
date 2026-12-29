@@ -2,8 +2,10 @@ import { useState } from 'react';
 import { ArrowLeft, ArrowRight, Check, Copy, Download, Map, RotateCcw } from 'lucide-react';
 import { LabHeroVisual, TrackComparisonDiagram } from './MangaSvgVisuals';
 import { LabSimulator } from './simulators/LabSimulator';
+import { DeepKnowledgePanel, GradedPracticePanel } from './LabDeepDivePanels';
 import { getPhaseMeta } from '../data/phases';
 import { FREE_TOOLS } from '../data/curriculum';
+import { getLabDeepDive } from '../data/deep_dive';
 import {
   BOSS_STATUS_META,
   LAB_ARTIFACTS,
@@ -15,6 +17,7 @@ import {
   formatLabSummary,
   interpolatePrompt,
 } from '../utils/storage';
+import type { LabDeepState } from '../utils/deep_dive';
 import type {
   BossChallengeStatus,
   GlobalProjectProfile,
@@ -29,8 +32,10 @@ interface LabViewProps {
   prevLab?: LabDefinition;
   nextLab?: LabDefinition;
   state: LabProgressState;
+  deepState: LabDeepState;
   profile: GlobalProjectProfile;
   onUpdateState: (next: LabProgressState) => void;
+  onUpdateDeepState: (updater: (prev: LabDeepState) => LabDeepState) => void;
   onNavigate: (route: string) => void;
   onNotify: (msg: string) => void;
 }
@@ -39,8 +44,10 @@ const LEVEL_SEGMENTS = [1, 2, 3, 4, 5] as const;
 const BOSS_STATUS_OPTIONS: BossChallengeStatus[] = ['none', 'in_progress', 'pass', 'excellent'];
 const SECTION_ANCHORS = [
   { id: 'sec-concept', label: 'Bản chất' },
+  { id: 'sec-deep', label: 'Chuyên sâu' },
   { id: 'sec-sim', label: 'Mô phỏng' },
   { id: 'sec-exp', label: 'A vs B' },
+  { id: 'sec-ladder', label: 'Thực hành 3 tầng' },
   { id: 'sec-boss', label: 'Thử thách' },
   { id: 'sec-artifact', label: 'Mẫu .md' },
   { id: 'sec-check', label: 'Kiểm chứng' },
@@ -53,12 +60,15 @@ export function LabView({
   prevLab,
   nextLab,
   state,
+  deepState,
   profile,
   onUpdateState,
+  onUpdateDeepState,
   onNavigate,
   onNotify,
 }: LabViewProps) {
   const phase = getPhaseMeta(lab.phase);
+  const deep = getLabDeepDive(lab.id);
   const [copiedId, setCopiedId] = useState<string | null>(null);
   const [confirmReset, setConfirmReset] = useState(false);
 
@@ -293,6 +303,22 @@ export function LabView({
           </div>
         </section>
 
+        {/* DEEP KNOWLEDGE, VOCABULARY, CONCEPT QUIZ & FAILURE PLAYBOOK */}
+        {deep && (
+          <DeepKnowledgePanel
+            deep={deep}
+            accent={phase.accent}
+            softBg={phase.softBg}
+            state={deepState}
+            onSelectQuizOption={(qId, optIdx) =>
+              onUpdateDeepState((prev) => ({
+                ...prev,
+                quizPicks: { ...prev.quizPicks, [qId]: optIdx },
+              }))
+            }
+          />
+        )}
+
         {/* PART 02: Interactive Simulator */}
         <section id="sec-sim" className="scroll-mt-24 space-y-5">
           <div className="space-y-1.5">
@@ -417,6 +443,22 @@ export function LabView({
               </p>
             </div>
           </div>
+
+          {/* 3-TIER GRADED PRACTICE LADDER */}
+          {deep && (
+            <GradedPracticePanel
+              deep={deep}
+              accent={phase.accent}
+              state={deepState}
+              onToggleTier={(idx) =>
+                onUpdateDeepState((prev) => {
+                  const nextChecks = [...prev.tierChecks] as [boolean, boolean, boolean];
+                  nextChecks[idx] = !nextChecks[idx];
+                  return { ...prev, tierChecks: nextChecks };
+                })
+              }
+            />
+          )}
 
           {/* Non-templated Real-World Boss Challenge */}
           <div

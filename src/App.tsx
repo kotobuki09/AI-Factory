@@ -14,6 +14,13 @@ import {
   type BonusProgressState,
 } from './utils/bonus';
 import {
+  createEmptyLabDeepState,
+  safeLoadDeepDiveStore,
+  safeSaveDeepDiveStore,
+  type DeepDiveStore,
+  type LabDeepState,
+} from './utils/deep_dive';
+import {
   createEmptyLabState,
   createEmptyProfile,
   parseBackupPayload,
@@ -50,6 +57,7 @@ export default function App() {
     loadAllLabsState()
   );
   const [bonusState, setBonusState] = useState<BonusProgressState>(() => safeLoadBonusState());
+  const [deepStore, setDeepStore] = useState<DeepDiveStore>(() => safeLoadDeepDiveStore());
   const [exportOpen, setExportOpen] = useState(false);
   const [toast, setToast] = useState<string | null>(null);
 
@@ -100,6 +108,18 @@ export default function App() {
     []
   );
 
+  const handleUpdateDeepState = useCallback(
+    (labId: string, updater: (prev: LabDeepState) => LabDeepState) => {
+      setDeepStore((prev) => {
+        const current = prev[labId] ?? createEmptyLabDeepState();
+        const next: DeepDiveStore = { ...prev, [labId]: updater(current) };
+        safeSaveDeepDiveStore(next);
+        return next;
+      });
+    },
+    []
+  );
+
   const handleImportJson = useCallback((raw: string): boolean => {
     const parsed = parseBackupPayload(raw, ALL_LAB_IDS);
     if (!parsed) return false;
@@ -132,6 +152,8 @@ export default function App() {
     const emptyBonus = createEmptyBonusState();
     setBonusState(emptyBonus);
     safeSaveBonusState(emptyBonus);
+    setDeepStore({});
+    safeSaveDeepDiveStore({});
     notify('Đã xóa toàn bộ tiến độ 13 lab và 4 bài tập phụ');
   }, [notify]);
 
@@ -174,8 +196,10 @@ export default function App() {
             prevLab={prevLab}
             nextLab={nextLab}
             state={labsState[activeLab.id] ?? createEmptyLabState()}
+            deepState={deepStore[activeLab.id] ?? createEmptyLabDeepState()}
             profile={profile}
             onUpdateState={(next) => handleUpdateLabState(activeLab.id, next)}
+            onUpdateDeepState={(updater) => handleUpdateDeepState(activeLab.id, updater)}
             onNavigate={navigate}
             onNotify={notify}
           />

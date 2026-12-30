@@ -12,6 +12,7 @@ import {
   ShieldAlert,
 } from 'lucide-react';
 import { renderInlineCode } from './InlineText';
+import { CodeBlock } from './CodeBlock';
 import { copyTextToClipboard, downloadTextFile } from '../utils/clipboard';
 import {
   MIDTERM_BENCHMARK_TEMPLATE,
@@ -621,12 +622,17 @@ export function MidtermProjectView({
 
         <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
           <div className="space-y-3 lg:col-span-5">
-            <div className="font-mono text-xs font-bold text-[#5E626E]">
-              CẤU TRÚC THƯ MỤC NỘP BÀI
-            </div>
-            <pre className="overflow-x-auto border-[1.5px] border-[#14151A] bg-[#14151A] p-4 font-mono text-xs leading-relaxed text-[#FAF9F6]">
-              {MIDTERM_FOLDER_TREE}
-            </pre>
+            <CodeBlock
+              code={MIDTERM_FOLDER_TREE}
+              label="personal-ai-agent/"
+              language="TREE"
+              variant="accent"
+              accent="#A91D3A"
+              accentEnd="#E11D48"
+              showLineNumbers
+              notifyLabel="cấu trúc thư mục nộp bài"
+              onNotify={onNotify}
+            />
 
             {/* Turnkey Starter Templates Pack */}
             <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 no-print">

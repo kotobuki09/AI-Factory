@@ -1,13 +1,19 @@
-import { useState } from 'react';
-import { ArrowLeft, ArrowRight, Check, Copy, Download, Map, RotateCcw } from 'lucide-react';
+import { useEffect, useState } from 'react';
+import { ArrowLeft, ArrowRight, Check, Copy, Map, RotateCcw } from 'lucide-react';
 import { LabHeroVisual, TrackComparisonDiagram } from './MangaSvgVisuals';
 import { LabSimulator } from './simulators/LabSimulator';
 import { DeepKnowledgePanel, GradedPracticePanel } from './LabDeepDivePanels';
 import { renderInlineCode } from './InlineText';
-import { copyTextToClipboard, downloadTextFile } from '../utils/clipboard';
-import { getPhaseMeta } from '../data/phases';
+import { CodeBlock } from './CodeBlock';
+import { AgentArchitectureMap } from './AgentArchitectureMap';
+import { ExecutionWalkthrough } from './ExecutionWalkthrough';
+import { PromptAnatomyPanel } from './PromptAnatomyPanel';
+import { BeforeAfterVisualStrip, SectionBridgeMini } from './BeforeAfterVisualStrip';
+import { copyTextToClipboard } from '../utils/clipboard';
+import { getPhaseMeta, PHASES } from '../data/phases';
 import { FREE_TOOLS } from '../data/curriculum';
 import { getLabDeepDive } from '../data/deep_dive';
+import { getLabVisualGuide } from '../data/visual_guides';
 import {
   BOSS_STATUS_META,
   LAB_ARTIFACTS,
@@ -46,11 +52,12 @@ const LEVEL_SEGMENTS = [1, 2, 3, 4, 5] as const;
 const BOSS_STATUS_OPTIONS: BossChallengeStatus[] = ['none', 'in_progress', 'pass', 'excellent'];
 const SECTION_ANCHORS = [
   { id: 'sec-concept', label: 'Bản chất' },
+  { id: 'sec-flow', label: 'Luồng chạy' },
   { id: 'sec-deep', label: 'Chuyên sâu' },
   { id: 'sec-sim', label: 'Mô phỏng' },
+  { id: 'sec-anatomy', label: 'Mổ xẻ' },
   { id: 'sec-exp', label: 'A vs B' },
-  { id: 'sec-ladder', label: 'Thực hành 3 tầng' },
-  { id: 'sec-boss', label: 'Thử thách' },
+  { id: 'sec-showcase', label: 'Trước & Sau' },
   { id: 'sec-artifact', label: 'Mẫu .md' },
   { id: 'sec-check', label: 'Kiểm chứng' },
 ] as const;
@@ -71,8 +78,48 @@ export function LabView({
 }: LabViewProps) {
   const phase = getPhaseMeta(lab.phase);
   const deep = getLabDeepDive(lab.id);
+  const visual = getLabVisualGuide(lab.id);
   const [copiedId, setCopiedId] = useState<string | null>(null);
   const [confirmReset, setConfirmReset] = useState(false);
+  const [activeSectionId, setActiveSectionId] = useState<string>('sec-concept');
+
+  useEffect(() => {
+    setActiveSectionId('sec-concept');
+    const visible = new Set<string>();
+    const observer = new IntersectionObserver(
+      (entries) => {
+        for (const entry of entries) {
+          if (entry.isIntersecting) {
+            visible.add(entry.target.id);
+          } else {
+            visible.delete(entry.target.id);
+          }
+        }
+        if (visible.size > 0) {
+          let bestId = '';
+          let bestTop = Number.POSITIVE_INFINITY;
+          for (const id of visible) {
+            const el = document.getElementById(id);
+            if (!el) continue;
+            const dist = Math.abs(el.getBoundingClientRect().top - 120);
+            if (dist < bestTop) {
+              bestTop = dist;
+              bestId = id;
+            }
+          }
+          if (bestId) setActiveSectionId(bestId);
+        }
+      },
+      { rootMargin: '-110px 0px -45% 0px', threshold: [0, 0.15, 0.4, 0.7] }
+    );
+
+    const targets = SECTION_ANCHORS.map((a) => document.getElementById(a.id)).filter(
+      (el): el is HTMLElement => el !== null
+    );
+    targets.forEach((el) => observer.observe(el));
+
+    return () => observer.disconnect();
+  }, [lab.id]);
 
   const effectiveTopic = state.topic.trim() || profile.personalTopic.trim();
   const effectiveTool = state.toolUsed.trim() || profile.primaryTool.trim();
@@ -95,15 +142,12 @@ export function LabView({
     window.setTimeout(() => setCopiedId((prev) => (prev === id ? null : prev)), 1800);
   };
 
-  const handleDownloadArtifact = () => {
-    if (!artifact) return;
-    downloadTextFile(artifactFileName, renderedArtifact);
-    onNotify(`Đã tải ${artifactFileName}`);
-  };
-
   const jumpToSection = (sectionId: string) => {
+    setActiveSectionId(sectionId);
     const el = document.getElementById(sectionId);
-    el?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    if (!el) return;
+    const top = el.getBoundingClientRect().top + window.scrollY - 112;
+    window.scrollTo({ top: Math.max(0, top), behavior: 'smooth' });
   };
 
   const toggleCheck = (index: number) => {
@@ -155,32 +199,113 @@ export function LabView({
             );
           })}
         </div>
-        <div className="border-t border-[#E5E1D8] bg-[#FAF9F6]">
-          <div className="mx-auto flex max-w-[1400px] items-center gap-1.5 overflow-x-auto px-4 py-1.5 no-scrollbar sm:px-6">
-            <span className="mr-1 shrink-0 font-mono text-[10px] font-bold text-[#5E626E]">
-              TRONG BÀI:
-            </span>
-            {SECTION_ANCHORS.map((anchor) => (
+      </div>
+
+      {/* Sticky Section Scroll-Spy Bar */}
+      <div className="sticky top-14 z-30 border-b border-[#DFDCD3] bg-[#FAF9F6]/95 backdrop-blur-sm no-print sm:top-16">
+        <div className="mx-auto flex max-w-[1400px] items-center gap-1.5 overflow-x-auto px-4 py-1.5 no-scrollbar sm:px-6">
+          <span className="mr-1 shrink-0 font-mono text-[10px] font-bold text-[#5E626E]">
+            TRONG BÀI:
+          </span>
+          {SECTION_ANCHORS.map((anchor) => {
+            const isActive = activeSectionId === anchor.id;
+            return (
               <button
                 key={anchor.id}
                 type="button"
+                aria-current={isActive ? 'location' : undefined}
                 onClick={() => jumpToSection(anchor.id)}
-                className="shrink-0 border border-transparent px-2 py-0.5 text-[11px] font-semibold text-[#3B3E47] transition-colors hover:border-[#14151A] hover:bg-white hover:text-[#14151A]"
+                className="shrink-0 border px-2 py-0.5 text-[11px] font-semibold transition-all duration-150"
+                style={{
+                  borderColor: isActive ? phase.accent : 'transparent',
+                  backgroundColor: isActive ? phase.softBg : 'transparent',
+                  color: isActive ? phase.accent : '#3B3E47',
+                }}
               >
                 {anchor.label}
               </button>
-            ))}
-          </div>
+            );
+          })}
         </div>
       </div>
 
-      <article className="mx-auto max-w-[1400px] space-y-14 px-4 py-8 sm:px-6 sm:py-12">
-        {/* SECTION 0: Hero Banner */}
-        <section className="grid grid-cols-1 items-stretch gap-8 border-b-[1.5px] border-[#14151A] pb-12 lg:grid-cols-12">
+      {/* Cognitive Phase Journey Strip */}
+      <div className="border-b border-[#DFDCD3] bg-white no-print">
+        <div className="mx-auto grid max-w-[1400px] grid-cols-4 items-stretch sm:flex sm:px-6">
+          {PHASES.map((p) => {
+            const isCurrentPhase = p.id === lab.phase;
+            const isPastPhase = p.id < lab.phase;
+            return (
+              <button
+                key={p.id}
+                type="button"
+                onClick={() => onNavigate(p.labIds[0])}
+                className={`group relative flex flex-1 flex-col items-center justify-center gap-1 border-r border-[#ECE9E1] px-1.5 py-2 text-center transition-all duration-300 last:border-r-0 sm:flex-row sm:items-center sm:justify-start sm:gap-2.5 sm:px-3 sm:text-left ${
+                  isCurrentPhase ? 'text-[#14151A]' : 'text-[#5E626E] hover:bg-[#FAF9F6] hover:text-[#14151A]'
+                }`}
+                style={{
+                  backgroundColor: isCurrentPhase ? p.softBg : undefined,
+                }}
+              >
+                <span
+                  className="flex h-5 w-5 shrink-0 items-center justify-center font-mono text-[10px] font-extrabold text-white transition-transform duration-200 group-hover:scale-105"
+                  style={{
+                    backgroundImage: isCurrentPhase || isPastPhase ? p.gradient : undefined,
+                    backgroundColor: isCurrentPhase || isPastPhase ? undefined : '#CBD5E1',
+                  }}
+                >
+                  {p.id}
+                </span>
+                <span className="min-w-0 sm:flex-1">
+                  <span
+                    className="block truncate font-mono text-[10px] font-extrabold"
+                    style={{ color: isCurrentPhase ? p.accent : isPastPhase ? p.accentDark : '#686E7C' }}
+                  >
+                    <span className="sm:hidden">{p.shortLabel}</span>
+                    <span className="hidden sm:inline">{p.code} · {p.subtitle}</span>
+                  </span>
+                  <span className="hidden truncate text-[11px] font-semibold sm:block">
+                    {p.title}
+                  </span>
+                </span>
+                {isCurrentPhase && (
+                  <span
+                    className="phase-rail-animated absolute inset-x-0 bottom-0 h-[3px]"
+                    style={{ backgroundImage: p.gradient }}
+                    aria-hidden="true"
+                  />
+                )}
+              </button>
+            );
+          })}
+        </div>
+      </div>
+
+      <article
+        key={lab.id}
+        className="phase-stage-enter mx-auto max-w-[1400px] space-y-14 px-4 py-8 sm:px-6 sm:py-12"
+      >
+        {/* SECTION 0: Hero Banner with vivid cognitive-phase wash & animated rail */}
+        <section
+          className="phase-hero-band relative grid grid-cols-1 items-stretch gap-8 overflow-hidden border-[1.5px] border-[#14151A] p-5 pb-8 sm:p-8 lg:grid-cols-12"
+          style={{
+            backgroundImage: phase.heroWash,
+            backgroundColor: '#FFFFFF',
+            boxShadow: `5px 5px 0px ${phase.accent}`,
+          }}
+        >
+          <div
+            className="phase-rail-animated absolute inset-x-0 top-0 h-[5px]"
+            style={{ backgroundImage: phase.gradient }}
+            aria-hidden="true"
+          />
           <div className="flex flex-col justify-between gap-6 lg:col-span-7">
             <div className="space-y-4">
               <div className="flex flex-wrap items-center gap-2 text-xs font-semibold text-[#5E626E]">
-                <span className="font-mono font-bold" style={{ color: phase.accent }}>
+                <span
+                  className="inline-flex items-center px-2 py-0.5 font-mono text-[11px] font-extrabold text-white transition-colors duration-300"
+                  style={{ backgroundImage: phase.gradient }}
+                >
                   {phase.code} · {phase.subtitle}
                 </span>
                 <span aria-hidden="true">·</span>
@@ -215,6 +340,25 @@ export function LabView({
               <p className="max-w-[66ch] text-base leading-relaxed text-[#3B3E47]">
                 {renderInlineCode(lab.overview)}
               </p>
+              {visual?.oneLineAnalogy && (
+                <div
+                  className="max-w-[66ch] border-y border-r border-[#DFDCD3] border-l-[3px] bg-white/90 px-3.5 py-2.5 text-sm leading-relaxed text-[#14151A]"
+                  style={{
+                    borderTopColor: '#DFDCD3',
+                    borderRightColor: '#DFDCD3',
+                    borderBottomColor: '#DFDCD3',
+                    borderLeftColor: phase.accent,
+                  }}
+                >
+                  <span
+                    className="mr-2 font-mono text-[10px] font-extrabold uppercase tracking-wider"
+                    style={{ color: phase.accent }}
+                  >
+                    Ví dụ nhanh:
+                  </span>
+                  {visual.oneLineAnalogy}
+                </div>
+              )}
               <p className="text-xs text-[#5E626E]">
                 Công cụ khuyên dùng: <strong className="text-[#14151A]">{lab.tools}</strong>
               </p>
@@ -253,6 +397,16 @@ export function LabView({
           </div>
         </section>
 
+        {/* Compact Architecture Locator: where this lab plugs into the full AI Agent */}
+        {visual && (
+          <AgentArchitectureMap
+            mode="compact"
+            activeSlotId={visual.architectureSlotId}
+            currentLabId={lab.id}
+            onOpenLab={onNavigate}
+          />
+        )}
+
         {/* PART 01: Core Concept */}
         <section id="sec-concept" className="scroll-mt-24 space-y-6">
           <div className="space-y-2">
@@ -273,7 +427,7 @@ export function LabView({
 
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
             {lab.coreConcept.cards.map((card) => (
-              <div key={card.index} className="border-[1.5px] border-[#14151A] bg-white p-4">
+              <div key={card.index} className="phase-card-hover border-[1.5px] border-[#14151A] bg-white p-4">
                 <div className="flex items-baseline justify-between gap-2">
                   <span className="font-mono text-xs font-bold" style={{ color: phase.accent }}>
                     {card.index}
@@ -305,6 +459,28 @@ export function LabView({
           </div>
         </section>
 
+        {/* Step-by-step Execution Walkthrough Animator */}
+        {visual && (
+          <>
+            <SectionBridgeMini
+              fromLabel="01 · BẢN CHẤT"
+              toLabel="LUỒNG CHẠY BÊN TRONG"
+              note="Bấm từng bước (hoặc Tự chạy) để tận mắt thấy dữ liệu đi qua Agent."
+              accent={phase.accent}
+            />
+            <section id="sec-flow" className="scroll-mt-24">
+              <ExecutionWalkthrough
+                title={visual.executionTitle}
+                oneLineAnalogy={visual.oneLineAnalogy}
+                steps={visual.executionSteps}
+                accent={phase.accent}
+                accentEnd={phase.accentEnd}
+                softBg={phase.softBg}
+              />
+            </section>
+          </>
+        )}
+
         {/* DEEP KNOWLEDGE, VOCABULARY, CONCEPT QUIZ & FAILURE PLAYBOOK */}
         {deep && (
           <DeepKnowledgePanel
@@ -320,6 +496,13 @@ export function LabView({
             }
           />
         )}
+
+        <SectionBridgeMini
+          fromLabel="LÝ THUYẾT & BẮT LỖI"
+          toLabel="02 · MÔ PHỎNG TƯƠNG TÁC"
+          note="Tự bấm thử ngay trên trang trước khi mở công cụ AI thật."
+          accent={phase.accent}
+        />
 
         {/* PART 02: Interactive Simulator */}
         <section id="sec-sim" className="scroll-mt-24 space-y-5">
@@ -339,6 +522,26 @@ export function LabView({
             <LabSimulator labId={lab.id} accent={phase.accent} />
           </div>
         </section>
+
+        {/* Visual Prompt & File Anatomy Explorer */}
+        {visual && (
+          <>
+            <SectionBridgeMini
+              fromLabel="02 · MÔ PHỎNG"
+              toLabel="MỔ XẺ CẤU TRÚC & THÍ NGHIỆM"
+              note="Hiểu rõ từng dòng lệnh bảo vệ điều gì trước khi copy đi chạy."
+              accent={phase.accent}
+            />
+            <section id="sec-anatomy" className="scroll-mt-24">
+              <PromptAnatomyPanel
+                title={visual.anatomyTitle}
+                fileLabel={visual.anatomyFileLabel}
+                segments={visual.anatomySegments}
+                accent={phase.accent}
+              />
+            </section>
+          </>
+        )}
 
         {/* PART 03: Side-by-Side Hands-on Experiment (A vs B) */}
         <section id="sec-exp" className="scroll-mt-24 space-y-5">
@@ -381,29 +584,26 @@ export function LabView({
                   ))}
                 </ol>
 
-                <div className="border-[1.5px] border-[#14151A] bg-[#14151A] p-4 text-white">
-                  <div className="mb-2 flex items-center justify-between gap-2">
-                    <span className="font-mono text-[11px] text-[#9CA3AF]">PROMPT A</span>
-                    <button
-                      type="button"
-                      onClick={() => handleCopy('promptA', promptA, 'Prompt Track A')}
-                      className="inline-flex items-center gap-1.5 border border-[#4B5563] px-2.5 py-1 font-mono text-xs font-bold text-white transition-colors hover:bg-white hover:text-[#14151A]"
-                    >
-                      {copiedId === 'promptA' ? <Check className="h-3.5 w-3.5" /> : <Copy className="h-3.5 w-3.5" />}
-                      {copiedId === 'promptA' ? 'Đã copy' : 'Copy'}
-                    </button>
-                  </div>
-                  <pre className="whitespace-pre-wrap font-mono text-xs leading-relaxed text-[#E5E7EB]">
-                    {promptA}
-                  </pre>
-                </div>
+                <CodeBlock
+                  code={promptA}
+                  label="PROMPT A · BASELINE"
+                  language="PROMPT"
+                  variant="muted"
+                  accent={phase.accent}
+                  accentEnd={phase.accentEnd}
+                  notifyLabel="Prompt Track A"
+                  onNotify={onNotify}
+                />
               </div>
 
               <p className="mt-4 text-xs text-[#5E626E]">{renderInlineCode(lab.experiment.trackA.note)}</p>
             </div>
 
             {/* Track B */}
-            <div className="flex flex-col justify-between border-[1.5px] border-[#14151A] bg-white p-5 shadow-[4px_4px_0px_#14151A] sm:p-6">
+            <div
+              className="phase-theme-surface flex flex-col justify-between border-[1.5px] bg-white p-5 sm:p-6"
+              style={{ borderColor: phase.accent, boxShadow: `4px 4px 0px ${phase.accent}` }}
+            >
               <div className="space-y-4">
                 <div>
                   <div className="font-mono text-xs font-bold" style={{ color: phase.accent }}>
@@ -420,24 +620,16 @@ export function LabView({
                   ))}
                 </ol>
 
-                <div className="border-[1.5px] border-[#14151A] bg-[#14151A] p-4 text-white">
-                  <div className="mb-2 flex items-center justify-between gap-2">
-                    <span className="font-mono text-[11px] text-[#93C5FD]">
-                      PROMPT B (UPGRADED)
-                    </span>
-                    <button
-                      type="button"
-                      onClick={() => handleCopy('promptB', promptB, 'Prompt Track B')}
-                      className="inline-flex items-center gap-1.5 border border-[#6B7280] px-2.5 py-1 font-mono text-xs font-bold text-white transition-colors hover:bg-white hover:text-[#14151A]"
-                    >
-                      {copiedId === 'promptB' ? <Check className="h-3.5 w-3.5" /> : <Copy className="h-3.5 w-3.5" />}
-                      {copiedId === 'promptB' ? 'Đã copy' : 'Copy'}
-                    </button>
-                  </div>
-                  <pre className="whitespace-pre-wrap font-mono text-xs leading-relaxed text-[#E5E7EB]">
-                    {promptB}
-                  </pre>
-                </div>
+                <CodeBlock
+                  code={promptB}
+                  label="PROMPT B · UPGRADED"
+                  language="PROMPT"
+                  variant="accent"
+                  accent={phase.accent}
+                  accentEnd={phase.accentEnd}
+                  notifyLabel="Prompt Track B"
+                  onNotify={onNotify}
+                />
               </div>
 
               <p className="mt-4 text-xs font-medium" style={{ color: phase.accent }}>
@@ -552,8 +744,15 @@ export function LabView({
           </div>
         </section>
 
-        {/* PART 04: Output Showcase (Side-by-Side, NO tabs!) */}
-        <section className="space-y-5">
+        <SectionBridgeMini
+          fromLabel="03 · THÍ NGHIỆM & THỬ THÁCH"
+          toLabel="04 · TRƯỚC & SAU TRỰC QUAN"
+          note="Đặt hai kịch bản cạnh nhau để nhớ lâu nguyên nhân gây lỗi và cách khắc phục."
+          accent={phase.accent}
+        />
+
+        {/* PART 04: Visual Comic Strip + Output Showcase (Side-by-Side, NO tabs!) */}
+        <section id="sec-showcase" className="scroll-mt-24 space-y-5">
           <div className="space-y-1.5">
             <div className="font-mono text-xs font-bold" style={{ color: phase.accent }}>
               PHẦN 04 · ĐỐI CHIẾU KẾT QUẢ MẪU
@@ -562,6 +761,14 @@ export function LabView({
               Khác biệt thực tế giữa A và B
             </h2>
           </div>
+
+          {visual && (
+            <BeforeAfterVisualStrip
+              beforeStrip={visual.beforeStrip}
+              afterStrip={visual.afterStrip}
+              accent={phase.accent}
+            />
+          )}
 
           <div className="grid grid-cols-1 items-stretch gap-5 lg:grid-cols-2">
             <div className="flex flex-col justify-between border-[1.5px] border-[#DFDCD3] bg-[#F3F1EC] p-5">
@@ -597,9 +804,17 @@ export function LabView({
                 <h3 className="mt-2 text-base font-extrabold text-[#14151A]">
                   {lab.showcase.trackB.outputTitle}
                 </h3>
-                <p className="mt-2 whitespace-pre-line border border-[#DFDCD3] bg-[#FAF9F6] p-3.5 font-mono text-xs leading-relaxed text-[#14151A]">
-                  {renderInlineCode(lab.showcase.trackB.outputBody)}
-                </p>
+                <CodeBlock
+                  code={lab.showcase.trackB.outputBody}
+                  label="ĐẦU RA MẪU · TRACK B"
+                  language="OUTPUT"
+                  variant="default"
+                  accent={phase.accent}
+                  accentEnd={phase.accentEnd}
+                  notifyLabel="Đầu ra mẫu Track B"
+                  onNotify={onNotify}
+                  className="mt-3"
+                />
               </div>
               <ul className="mt-4 space-y-1.5 text-xs font-medium text-[#0D766E]">
                 {lab.showcase.trackB.issuesOrWins.map((item) => (
@@ -650,35 +865,35 @@ export function LabView({
                 </p>
               </div>
 
-              <div className="flex flex-wrap items-center gap-2">
-                <button
-                  type="button"
-                  onClick={() => handleCopy('artifact', renderedArtifact, artifact.filePath)}
-                  className="inline-flex items-center gap-1.5 border-[1.5px] border-[#14151A] bg-white px-3.5 py-2 font-mono text-xs font-bold text-[#14151A] transition-colors hover:bg-[#F3F1EC]"
+              <div className="flex items-center gap-2">
+                <span
+                  className="border px-2.5 py-1 font-mono text-[11px] font-bold"
+                  style={{
+                    borderColor: phase.borderTint,
+                    backgroundColor: phase.softBg,
+                    color: phase.accent,
+                  }}
                 >
-                  {copiedId === 'artifact' ? <Check className="h-3.5 w-3.5" /> : <Copy className="h-3.5 w-3.5" />}
-                  {copiedId === 'artifact' ? 'Đã copy' : 'Copy mẫu tệp'}
-                </button>
-                <button
-                  type="button"
-                  onClick={handleDownloadArtifact}
-                  className="inline-flex items-center gap-1.5 border-[1.5px] border-[#14151A] bg-[#0D766E] px-3.5 py-2 font-mono text-xs font-bold text-white transition-opacity hover:opacity-90"
-                >
-                  <Download className="h-3.5 w-3.5" />
-                  Tải {artifactFileName}
-                </button>
+                  UTF-8 · Sẵn sàng sao chép & tải
+                </span>
               </div>
             </div>
 
-            <div className="border-[1.5px] border-[#14151A] bg-[#14151A] text-white shadow-[4px_4px_0px_#14151A]">
-              <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#2F3340] px-4 py-2.5 font-mono text-[11px]">
-                <span className="font-bold text-[#93C5FD]">{artifact.filePath}</span>
-                <span className="text-[#9CA3AF]">Markdown · UTF-8</span>
-              </div>
-              <pre className="max-h-[420px] overflow-auto whitespace-pre-wrap p-4 font-mono text-xs leading-relaxed text-[#E5E7EB]">
-                {renderedArtifact}
-              </pre>
-            </div>
+            <CodeBlock
+              code={renderedArtifact}
+              label={artifact.filePath}
+              language="MARKDOWN"
+              variant="accent"
+              accent={phase.accent}
+              accentEnd={phase.accentEnd}
+              showLineNumbers
+              collapsibleAfter={22}
+              maxHeightClass="max-h-[460px]"
+              downloadFileName={artifactFileName}
+              metaText={`${renderedArtifact.split('\n').length} dòng · Markdown`}
+              notifyLabel={artifact.filePath}
+              onNotify={onNotify}
+            />
           </section>
         )}
 
@@ -879,10 +1094,16 @@ export function LabView({
               <button
                 type="button"
                 onClick={() => onNavigate(nextLab.id)}
-                className="flex w-full items-center justify-end gap-3 border-[1.5px] border-[#14151A] bg-[#14151A] p-4 text-right text-white transition-colors hover:bg-[#1E40AF] hover:border-[#1E40AF]"
+                className="flex w-full items-center justify-end gap-3 border-[1.5px] border-[#14151A] p-4 text-right text-white transition-all duration-200 hover:opacity-95"
+                style={{
+                  backgroundImage: getPhaseMeta(nextLab.phase).gradient,
+                  boxShadow: `3px 3px 0px #14151A`,
+                }}
               >
                 <div className="min-w-0">
-                  <div className="font-mono text-[11px] text-[#CBD5E1]">BÀI TIẾP THEO</div>
+                  <div className="font-mono text-[11px] text-white/85">
+                    BÀI TIẾP THEO · {getPhaseMeta(nextLab.phase).code}
+                  </div>
                   <div className="truncate text-sm font-bold">
                     Lab {String(nextLab.number).padStart(2, '0')} · {nextLab.title}
                   </div>

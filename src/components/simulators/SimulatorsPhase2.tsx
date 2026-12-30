@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { CodeBlock } from '../CodeBlock';
 import { evaluateContextCleaning, type ContextCleanFlags } from '../../utils/calculators';
 
 /* LAB 04: Grounding Trap Detector (tracks tested count X/4) */
@@ -274,15 +275,17 @@ export function ContextSignalLab({ accent }: { accent: string }) {
         </div>
 
         <div className="flex flex-col gap-4 lg:col-span-7">
-          <div className="border-[1.5px] border-[#14151A] bg-[#14151A] p-4 text-[#FAF9F6]">
-            <div className="mb-2 flex items-center justify-between font-mono text-xs">
-              <span className="text-[#99F6E4]">CONTEXT CARD XEM TRƯỚC</span>
-              <span className="tabular-nums text-[#A3A8B3]">{stats.charCount} / {stats.rawCharCount} ký tự</span>
-            </div>
-            <pre className="whitespace-pre-wrap font-mono text-xs leading-relaxed text-[#ECEAE3]">
-              {previewLines.join('\n')}
-            </pre>
-          </div>
+          <CodeBlock
+            code={previewLines.join('\n')}
+            label="CONTEXT_CARD.md"
+            language="MARKDOWN"
+            variant="accent"
+            accent={accent}
+            accentEnd="#059669"
+            showLineNumbers
+            downloadFileName="CONTEXT_CARD.md"
+            metaText={`${stats.charCount} / ${stats.rawCharCount} ký tự`}
+          />
 
           <div
             className="border-[1.5px] p-4 text-sm font-medium"

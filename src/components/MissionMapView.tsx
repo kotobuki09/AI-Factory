@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { ArrowRight, Check, Search, X } from 'lucide-react';
 import { renderInlineCode } from './InlineText';
+import { AgentArchitectureMap } from './AgentArchitectureMap';
 import { FREE_TOOLS, STARTER_TOPICS } from '../data/curriculum';
 import { HERO_ART_SRC, PHASES } from '../data/phases';
 import { BOSS_STATUS_META } from '../data/artifacts';
@@ -157,11 +158,29 @@ export function MissionMapView({
                 <div className="text-[11px] text-[#5E626E]">sẵn sàng {midtermReady.done}/{midtermReady.total}</div>
               </button>
             </div>
-            <div className="h-2.5 w-full border-[1.5px] border-[#14151A] bg-[#F3F1EC]">
-              <div
-                className="h-full bg-[#1E40AF] transition-all duration-300"
-                style={{ width: `${overall.percent}%` }}
-              />
+            <div className="grid grid-cols-4 gap-2 pt-1">
+              {PHASES.map((p) => {
+                const phaseDone = p.labIds.reduce((sum, id) => sum + countLabChecks(labsState[id]), 0);
+                const phaseTotal = p.labIds.length * 5;
+                const phasePct = phaseTotal > 0 ? Math.round((phaseDone / phaseTotal) * 100) : 0;
+                return (
+                  <div key={p.id} className="space-y-1">
+                    <div className="flex items-center justify-between font-mono text-[9px] font-bold">
+                      <span style={{ color: p.accent }}>{p.shortLabel}</span>
+                      <span className="tabular-nums text-[#5E626E]">{phaseDone}/{phaseTotal}</span>
+                    </div>
+                    <div className="h-2 w-full border border-[#14151A] bg-[#F3F1EC]">
+                      <div
+                        className="phase-rail-animated h-full transition-all duration-300"
+                        style={{
+                          width: `${phasePct}%`,
+                          backgroundImage: p.gradient,
+                        }}
+                      />
+                    </div>
+                  </div>
+                );
+              })}
             </div>
           </div>
         </div>
@@ -299,6 +318,9 @@ export function MissionMapView({
           })}
         </div>
       </section>
+
+      {/* Interactive Full-Agent Architecture Map (All 13 Labs -> 1 Agent) */}
+      <AgentArchitectureMap mode="full" onOpenLab={onOpenLab} />
 
       {/* Big Project Midterm & Supplemental Practical Exercises */}
       <section className="grid grid-cols-1 gap-5 lg:grid-cols-12">

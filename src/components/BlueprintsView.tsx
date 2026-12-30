@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { ArrowLeft, ArrowRight, Check, Download, FolderTree, ShieldAlert } from 'lucide-react';
 import { renderInlineCode } from './InlineText';
+import { CodeBlock } from './CodeBlock';
 import { downloadTextFile } from '../utils/clipboard';
 import {
   MAJOR_BLUEPRINTS,
@@ -391,14 +392,16 @@ export function BlueprintsView({
                   </div>
 
                   {/* Monospace Folder Tree */}
-                  <div className="space-y-1">
-                    <div className="font-mono text-[11px] font-bold text-[#5E626E]">
-                      CẤU TRÚC THƯ MỤC ĐỀ XUẤT
-                    </div>
-                    <pre className="overflow-x-auto border-[1.5px] border-[#14151A] bg-[#14151A] p-3.5 font-mono text-xs leading-relaxed text-[#FAF9F6]">
-                      {bp.folderTree}
-                    </pre>
-                  </div>
+                  <CodeBlock
+                    code={bp.folderTree}
+                    label="CẤU TRÚC THƯ MỤC ĐỀ XUẤT"
+                    language="TREE"
+                    variant="default"
+                    accent={bp.accent}
+                    accentEnd={levelMeta.accent}
+                    notifyLabel={`cấu trúc ${bp.shortMajor}`}
+                    onNotify={onNotify}
+                  />
 
                   {/* Metrics */}
                   <div className="space-y-1.5">

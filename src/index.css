@@ -140,6 +140,56 @@ h1, h2, h3 {
   transform-origin: center;
 }
 
+@keyframes phase-rail-shift {
+  0% {
+    background-position: 0% 50%;
+  }
+  50% {
+    background-position: 100% 50%;
+  }
+  100% {
+    background-position: 0% 50%;
+  }
+}
+
+@keyframes phase-enter {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0px);
+  }
+}
+
+.phase-rail-animated {
+  background-size: 200% 100%;
+  animation: phase-rail-shift 8s ease-in-out infinite;
+}
+
+.phase-stage-enter {
+  animation: phase-enter 360ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.phase-hero-band {
+  transition: background-image 420ms ease, border-color 320ms ease;
+}
+
+.phase-card-hover {
+  transition: border-color 220ms ease, transform 220ms ease, box-shadow 220ms ease, background-color 220ms ease;
+}
+
+.phase-card-hover:hover {
+  transform: translateY(-2px);
+  border-color: var(--phase-accent, #14151A);
+  box-shadow: 3px 3px 0px var(--phase-accent, #14151A);
+}
+
+.phase-theme-surface {
+  transition: background-color 380ms ease, border-color 320ms ease, color 260ms ease;
+}
+
 @media (prefers-reduced-motion: reduce) {
   html {
     scroll-behavior: auto;
@@ -147,14 +197,19 @@ h1, h2, h3 {
   .animate-dash-flow,
   .animate-dash-flow-fast,
   .animate-gentle-float,
-  .animate-pulse-node {
+  .animate-pulse-node,
+  .phase-rail-animated,
+  .phase-stage-enter {
     animation: none !important;
+  }
+  .phase-card-hover:hover {
+    transform: none;
   }
 }
 
 /* Clean accessible focus rings */
 :focus-visible {
-  outline: 2.5px solid #1E40AF;
+  outline: 2.5px solid var(--phase-accent, #1E40AF);
   outline-offset: 2px;
 }
 
@@ -172,6 +227,16 @@ h1, h2, h3 {
   .panel-frame-sm {
     box-shadow: none !important;
     border-color: #14151A !important;
+  }
+  .code-block-shell {
+    background: #FAF9F6 !important;
+    color: #14151A !important;
+    box-shadow: none !important;
+  }
+  .code-block-shell pre,
+  .code-block-shell code,
+  .code-block-shell span {
+    color: #14151A !important;
   }
   section {
     break-inside: avoid-page;

@@ -1,20 +1,24 @@
 import { useEffect, useState } from 'react';
-import { Menu, X } from 'lucide-react';
+import { Menu, Search, X } from 'lucide-react';
 
 interface HeaderProps {
   currentRoute: string;
   onNavigate: (route: string) => void;
   onOpenExport: () => void;
+  onOpenSearch: () => void;
   showProgressBar: boolean;
   accentColor: string;
+  accentGradient?: string;
 }
 
 export function Header({
   currentRoute,
   onNavigate,
   onOpenExport,
+  onOpenSearch,
   showProgressBar,
   accentColor,
+  accentGradient,
 }: HeaderProps) {
   const [scrollPercent, setScrollPercent] = useState(0);
   const [mobileOpen, setMobileOpen] = useState(false);
@@ -129,8 +133,22 @@ export function Header({
           })}
         </nav>
 
-        {/* Zone 3: Primary action + Mobile Menu Toggle */}
+        {/* Zone 3: Quick Lookup + Primary action + Mobile Menu Toggle */}
         <div className="flex items-center gap-2 shrink-0">
+          <button
+            type="button"
+            onClick={onOpenSearch}
+            aria-label="Tìm nhanh bài học và thuật ngữ (Ctrl+K)"
+            title="Tìm nhanh (Ctrl+K)"
+            className="inline-flex h-9 items-center gap-1.5 border-[1.5px] border-[#DFDCD3] bg-white px-2.5 text-xs font-bold text-[#3B3E47] whitespace-nowrap shrink-0 transition-colors hover:border-[#14151A] hover:text-[#14151A]"
+          >
+            <Search className="h-3.5 w-3.5" />
+            <span className="hidden lg:inline">Tìm</span>
+            <kbd className="hidden border border-[#DFDCD3] bg-[#F3F1EC] px-1 font-mono text-[10px] text-[#5E626E] xl:inline">
+              Ctrl K
+            </kbd>
+          </button>
+
           <button
             type="button"
             onClick={onOpenExport}
@@ -184,12 +202,16 @@ export function Header({
         </nav>
       )}
 
-      {/* Thin scroll reading-progress bar on Lab/Project views */}
+      {/* Thin scroll reading-progress bar with animated phase gradient */}
       {showProgressBar && (
-        <div className="h-[3px] w-full bg-[#ECE9E1]" aria-hidden="true">
+        <div className="h-[3.5px] w-full bg-[#ECE9E1]" aria-hidden="true">
           <div
-            className="h-full transition-[width] duration-75"
-            style={{ width: `${scrollPercent}%`, backgroundColor: accentColor }}
+            className="phase-rail-animated h-full transition-[width,background] duration-150"
+            style={{
+              width: `${scrollPercent}%`,
+              backgroundImage: accentGradient ?? undefined,
+              backgroundColor: accentGradient ? undefined : accentColor,
+            }}
           />
         </div>
       )}

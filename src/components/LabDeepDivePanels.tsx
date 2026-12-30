@@ -1,28 +1,12 @@
 import { useState } from 'react';
 import { Check, Eye, EyeOff } from 'lucide-react';
+import { renderInlineCode } from './InlineText';
 import type { LabDeepDive } from '../types/deep_dive';
 import {
   countTierChecks,
   scoreLabConceptQuiz,
   type LabDeepState,
 } from '../utils/deep_dive';
-
-function renderInlineCode(text: string) {
-  const parts = text.split(/(`[^`]+`)/g);
-  return parts.map((part, idx) => {
-    if (part.startsWith('`') && part.endsWith('`') && part.length > 2) {
-      return (
-        <code
-          key={idx}
-          className="border border-[#DFDCD3] bg-[#F3F1EC] px-1 py-[1px] font-mono text-[0.92em] font-semibold text-[#14151A]"
-        >
-          {part.slice(1, -1)}
-        </code>
-      );
-    }
-    return part;
-  });
-}
 
 interface DeepKnowledgePanelProps {
   deep: LabDeepDive;
@@ -59,8 +43,11 @@ export function DeepKnowledgePanel({
 
       {/* Mental model + Rule of Thumb */}
       <div
-        className="border-[1.5px] border-[#14151A] p-5 sm:p-6"
-        style={{ backgroundColor: softBg }}
+        className="phase-theme-surface border-[1.5px] border-[#14151A] p-5 sm:p-6"
+        style={{
+          backgroundColor: softBg,
+          boxShadow: `3px 3px 0px ${accent}`,
+        }}
       >
         <p className="max-w-[82ch] text-sm leading-relaxed text-[#14151A]">
           {renderInlineCode(deep.mentalModelBody)}
@@ -75,7 +62,7 @@ export function DeepKnowledgePanel({
 
       {/* Split: Vocabulary + 2-question Concept Check */}
       <div className="grid grid-cols-1 gap-5 lg:grid-cols-12">
-        <div className="border-[1.5px] border-[#14151A] bg-white p-5 lg:col-span-6">
+        <div className="phase-card-hover border-[1.5px] border-[#14151A] bg-white p-5 lg:col-span-6">
           <div className="mb-3 font-mono text-xs font-bold text-[#5E626E]">
             TỪ ĐIỂN THỰC CHIẾN TRONG BÀI
           </div>
@@ -91,7 +78,7 @@ export function DeepKnowledgePanel({
           </dl>
         </div>
 
-        <div className="border-[1.5px] border-[#14151A] bg-white p-5 lg:col-span-6">
+        <div className="phase-card-hover border-[1.5px] border-[#14151A] bg-white p-5 lg:col-span-6">
           <div className="mb-3 flex items-center justify-between gap-2">
             <span className="font-mono text-xs font-bold text-[#5E626E]">
               KIỂM TRA HIỂU BẢN CHẤT (2 CÂU)
@@ -233,7 +220,7 @@ export function GradedPracticePanel({
           return (
             <div
               key={item.tier}
-              className="flex flex-col justify-between border-[1.5px] bg-white p-5"
+              className="phase-card-hover flex flex-col justify-between border-[1.5px] bg-white p-5"
               style={{ borderColor: checked ? '#0D766E' : borderColor }}
             >
               <div className="space-y-3">

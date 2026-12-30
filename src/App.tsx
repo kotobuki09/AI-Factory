@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
+import { ArrowUp } from 'lucide-react';
 import { Header } from './components/Header';
 import { MissionMapView } from './components/MissionMapView';
 import { LabView } from './components/LabView';
@@ -7,6 +8,7 @@ import { BonusLabsView } from './components/BonusLabsView';
 import { BlueprintsView } from './components/BlueprintsView';
 import { MidtermProjectView } from './components/MidtermProjectView';
 import { ExportModal } from './components/ExportModal';
+import { QuickLookupModal } from './components/QuickLookupModal';
 import { ALL_LAB_IDS, ALL_LABS, getLabById } from './data/curriculum';
 import type { MajorBlueprint } from './data/blueprints';
 import { getPhaseMeta } from './data/phases';
@@ -73,7 +75,25 @@ export default function App() {
     safeLoadMidtermState()
   );
   const [exportOpen, setExportOpen] = useState(false);
+  const [searchOpen, setSearchOpen] = useState(false);
+  const [showTop, setShowTop] = useState(false);
   const [toast, setToast] = useState<string | null>(null);
+
+  useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent) => {
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') {
+        e.preventDefault();
+        setSearchOpen((prev) => !prev);
+      }
+    };
+    const onScroll = () => setShowTop(window.scrollY > 560);
+    window.addEventListener('keydown', onKeyDown);
+    window.addEventListener('scroll', onScroll, { passive: true });
+    return () => {
+      window.removeEventListener('keydown', onKeyDown);
+      window.removeEventListener('scroll', onScroll);
+    };
+  }, []);
 
   const notify = useCallback((msg: string) => {
     setToast(msg);
@@ -233,8 +253,9 @@ export default function App() {
   const activeIndex = activeLab ? ALL_LABS.findIndex((l) => l.id === activeLab.id) : -1;
   const prevLab = activeIndex > 0 ? ALL_LABS[activeIndex - 1] : undefined;
   const nextLab = activeIndex >= 0 && activeIndex < ALL_LABS.length - 1 ? ALL_LABS[activeIndex + 1] : undefined;
-  const accentColor = activeLab
-    ? getPhaseMeta(activeLab.phase).accent
+  const activePhase = activeLab ? getPhaseMeta(activeLab.phase) : undefined;
+  const accentColor = activePhase
+    ? activePhase.accent
     : route === 'practice'
     ? '#C8431B'
     : route === 'blueprints'
@@ -242,17 +263,31 @@ export default function App() {
     : route === 'midterm'
     ? '#A91D3A'
     : '#1E40AF';
+  const accentGradient = activePhase
+    ? activePhase.gradient
+    : route === 'practice'
+    ? 'linear-gradient(120deg, #C8431B 0%, #D97706 100%)'
+    : route === 'blueprints'
+    ? 'linear-gradient(120deg, #0D766E 0%, #059669 100%)'
+    : route === 'midterm'
+    ? 'linear-gradient(120deg, #A91D3A 0%, #E11D48 100%)'
+    : 'linear-gradient(120deg, #1E40AF 0%, #0284C7 100%)';
 
   return (
-    <div className="min-h-screen bg-[#FAF9F6] text-[#14151A]">
+    <div
+      className="min-h-screen bg-[#FAF9F6] text-[#14151A] transition-colors duration-300"
+      style={{ ['--phase-accent' as string]: accentColor }}
+    >
       <Header
         currentRoute={route}
         onNavigate={navigate}
         onOpenExport={() => setExportOpen(true)}
+        onOpenSearch={() => setSearchOpen(true)}
         showProgressBar={
           Boolean(activeLab) || route === 'practice' || route === 'blueprints' || route === 'midterm'
         }
         accentColor={accentColor}
+        accentGradient={accentGradient}
       />
 
       <main className="min-h-[calc(100vh-140px)]">
@@ -359,6 +394,23 @@ export default function App() {
         onResetAll={handleResetAll}
         onNotify={notify}
       />
+
+      <QuickLookupModal
+        open={searchOpen}
+        onClose={() => setSearchOpen(false)}
+        onNavigate={navigate}
+      />
+
+      {showTop && (
+        <button
+          type="button"
+          onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}
+          aria-label="Lên đầu trang"
+          className="fixed right-4 bottom-16 z-40 inline-flex h-10 w-10 items-center justify-center border-[1.5px] border-[#14151A] bg-white text-[#14151A] shadow-[3px_3px_0px_#14151A] transition-transform hover:-translate-y-0.5 no-print"
+        >
+          <ArrowUp className="h-4 w-4" />
+        </button>
+      )}
 
       {toast && (
         <div

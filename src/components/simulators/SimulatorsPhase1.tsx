@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Copy, Check } from 'lucide-react';
+import { CodeBlock } from '../CodeBlock';
 import {
   evaluatePromptBuilder,
   PROMPT_PRESETS,
@@ -16,8 +16,6 @@ export function PromptPrecisionBuilder({ accent }: { accent: string }) {
     negativeConstraint: false,
     outputTable: false,
   });
-  const [copied, setCopied] = useState(false);
-
   const preset = PROMPT_PRESETS.find((p) => p.id === presetId) ?? PROMPT_PRESETS[0];
   const result = evaluatePromptBuilder(flags, preset);
 
@@ -28,12 +26,6 @@ export function PromptPrecisionBuilder({ accent }: { accent: string }) {
     { key: 'negativeConstraint', label: 'Điều không được làm', desc: 'Chặn câu trả lời sáo rỗng hoặc quá dài.' },
     { key: 'outputTable', label: 'Khuôn đầu ra (Format)', desc: 'Chốt sẵn bảng hoặc đầu mục dùng ngay.' },
   ];
-
-  const handleCopy = () => {
-    navigator.clipboard?.writeText(result.promptText).catch(() => {});
-    setCopied(true);
-    setTimeout(() => setCopied(false), 1600);
-  };
 
   return (
     <div className="space-y-5">
@@ -108,22 +100,15 @@ export function PromptPrecisionBuilder({ accent }: { accent: string }) {
             </div>
           </div>
 
-          <div className="border-[1.5px] border-[#14151A] bg-[#14151A] p-4 text-[#FAF9F6]">
-            <div className="mb-2 flex items-center justify-between">
-              <span className="font-mono text-xs text-[#A3A8B3]">PROMPT ĐANG DỰNG</span>
-              <button
-                type="button"
-                onClick={handleCopy}
-                className="inline-flex items-center gap-1.5 border border-[#475569] px-2.5 py-1 font-mono text-xs font-semibold text-white transition-colors hover:bg-white hover:text-[#14151A]"
-              >
-                {copied ? <Check className="h-3.5 w-3.5" /> : <Copy className="h-3.5 w-3.5" />}
-                {copied ? 'Đã copy' : 'Copy prompt'}
-              </button>
-            </div>
-            <pre className="whitespace-pre-wrap font-mono text-xs leading-relaxed text-[#ECEAE3]">
-              {result.promptText}
-            </pre>
-          </div>
+          <CodeBlock
+            code={result.promptText}
+            label="PROMPT ĐANG DỰNG"
+            language="LIVE"
+            variant="accent"
+            accent={accent}
+            accentEnd="#0284C7"
+            metaText={`${result.activeCount}/5 mảnh · ${result.score}/100đ`}
+          />
 
           <div className="border border-[#DFDCD3] bg-[#FAF9F6] p-4">
             <div className="mb-2 font-mono text-xs font-bold text-[#686E7C]">

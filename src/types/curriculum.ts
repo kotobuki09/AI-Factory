@@ -9,7 +9,10 @@ export interface PhaseMeta {
   description: string;
   accent: string;
   accentDark: string;
+  accentEnd: string;
+  gradient: string;
   softBg: string;
+  heroWash: string;
   borderTint: string;
   artSrc: string;
   artAlt: string;

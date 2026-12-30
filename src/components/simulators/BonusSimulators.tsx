@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Check, Copy, Plus, RotateCcw, Trash2 } from 'lucide-react';
+import { CodeBlock } from '../CodeBlock';
 import {
   MODEL_MATCH_QUESTIONS,
   PROMPT_BUG_CASES,
@@ -200,28 +201,34 @@ export function PromptDebuggerLab() {
           </div>
         </div>
 
-        <div className="flex flex-col justify-between border-[1.5px] border-[#14151A] bg-[#14151A] p-4 text-white">
-          <div>
-            <div className="mb-2 flex items-center justify-between font-mono text-[10px]">
-              <span className="font-bold text-[#93C5FD]">
-                {allFound ? 'BẢN SỬA HOÀN CHỈNH' : 'MỞ KHÓA KHI TÌM ĐỦ LỖI'}
-              </span>
-              <span className="text-[#9CA3AF]">
-                {allFound ? 'Sẵn sàng dùng thật' : `Còn ${activeCase.bugs.length - foundIds.length} lỗi`}
-              </span>
+        <div className="flex flex-col justify-between gap-2">
+          {allFound ? (
+            <CodeBlock
+              code={activeCase.fixedPrompt}
+              label="BẢN SỬA HOÀN CHỈNH"
+              language="FIXED"
+              variant="accent"
+              accent="#0D766E"
+              accentEnd="#059669"
+              metaText="Sẵn sàng dùng thật"
+            />
+          ) : (
+            <div className="flex h-full flex-col justify-between border-[1.5px] border-[#14151A] bg-[#14151A] p-4 text-white">
+              <div>
+                <div className="mb-2 flex items-center justify-between font-mono text-[10px]">
+                  <span className="font-bold text-[#93C5FD]">MỞ KHÓA KHI TÌM ĐỦ LỖI</span>
+                  <span className="text-[#9CA3AF]">
+                    Còn {activeCase.bugs.length - foundIds.length} lỗi
+                  </span>
+                </div>
+                <p className="text-xs leading-relaxed text-[#9CA3AF]">
+                  Đánh dấu hết {activeCase.bugs.length} lỗi ở cột trái để đối chiếu với bản prompt đã tái cấu trúc sạch.
+                </p>
+              </div>
             </div>
-            {allFound ? (
-              <pre className="whitespace-pre-wrap font-mono text-xs leading-relaxed text-[#E5E7EB]">
-                {activeCase.fixedPrompt}
-              </pre>
-            ) : (
-              <p className="text-xs leading-relaxed text-[#9CA3AF]">
-                Đánh dấu hết {activeCase.bugs.length} lỗi ở cột trái để đối chiếu với bản prompt đã tái cấu trúc sạch.
-              </p>
-            )}
-          </div>
+          )}
           {allFound && (
-            <div className="mt-3 border-t border-[#2F3340] pt-2 text-[11px] text-[#6EE7B7]">
+            <div className="border border-[#0D766E] bg-[#ECFEFC] px-3 py-2 text-[11px] font-medium text-[#0D766E]">
               + Hết mâu thuẫn, rõ định dạng, có sẵn luật khi thiếu dữ liệu.
             </div>
           )}
@@ -349,9 +356,17 @@ export function ChatToSchemaExtractor() {
               </table>
             </div>
           ) : (
-            <pre className="max-h-[300px] overflow-auto border-[1.5px] border-[#14151A] bg-[#14151A] p-3.5 font-mono text-[11px] leading-relaxed text-[#E5E7EB]">
-              {jsonOutput}
-            </pre>
+            <CodeBlock
+              code={jsonOutput}
+              label="extracted_tasks.json"
+              language="JSON"
+              variant="accent"
+              accent="#C8431B"
+              accentEnd="#D97706"
+              showLineNumbers
+              maxHeightClass="max-h-[300px]"
+              downloadFileName="extracted_tasks.json"
+            />
           )}
         </div>
       </div>

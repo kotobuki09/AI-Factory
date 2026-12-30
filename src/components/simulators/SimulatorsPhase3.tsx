@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { CodeBlock } from '../CodeBlock';
 import { Play, RotateCcw, Folder, FileText } from 'lucide-react';
 import { ROUTER_QUESTIONS, scoreRouterQuiz, type RouterRoute } from '../../utils/calculators';
 
@@ -158,16 +159,23 @@ export function WorkspaceFileExplorer({ accent }: { accent: string }) {
           )}
         </div>
 
-        <div className="border-[1.5px] border-[#14151A] bg-[#14151A] p-4 text-white lg:col-span-8">
-          <div className="mb-2 flex items-center justify-between border-b border-[#2E313B] pb-2 font-mono text-xs">
-            <span className="text-[#FDBA74]">{activeFile.label}</span>
-            <span className="text-[#9CA3AF]">
-              {selectedKey === 'context' ? 'READ-ONLY' : selectedKey === 'output' ? 'GENERATED' : 'SPEC / SKILL'}
-            </span>
-          </div>
-          <pre className="whitespace-pre-wrap font-mono text-xs leading-relaxed text-[#E5E7EB]">
-            {activeFile.content}
-          </pre>
+        <div className="lg:col-span-8">
+          <CodeBlock
+            code={activeFile.content}
+            label={activeFile.label}
+            language="MARKDOWN"
+            variant="accent"
+            accent={accent}
+            accentEnd="#D97706"
+            showLineNumbers
+            metaText={
+              selectedKey === 'context'
+                ? 'READ-ONLY'
+                : selectedKey === 'output'
+                ? 'GENERATED'
+                : 'SPEC / SKILL'
+            }
+          />
         </div>
       </div>
     </div>

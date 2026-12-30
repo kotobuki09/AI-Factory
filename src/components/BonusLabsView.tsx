@@ -8,6 +8,7 @@ import {
   PromptDebuggerLab,
 } from './simulators/BonusSimulators';
 import { renderInlineCode } from './InlineText';
+import { CodeBlock } from './CodeBlock';
 import { copyTextToClipboard, downloadTextFile } from '../utils/clipboard';
 import { interpolatePrompt } from '../utils/storage';
 import {
@@ -288,38 +289,34 @@ export function BonusLabsView({
                 <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
                   <div className="flex flex-col justify-between border-[1.5px] border-[#DFDCD3] bg-[#F3F1EC] p-4">
                     <div className="space-y-2.5">
-                      <div className="font-mono text-xs font-bold text-[#5E626E]">
-                        {lab.trackA.label}
-                      </div>
-                      <div className="border border-[#14151A] bg-[#14151A] p-3 text-white">
-                        <pre className="whitespace-pre-wrap font-mono text-xs leading-relaxed text-[#E5E7EB]">
-                          {promptA}
-                        </pre>
-                      </div>
+                      <CodeBlock
+                        code={promptA}
+                        label={lab.trackA.label}
+                        language="PROMPT"
+                        variant="muted"
+                        accent={lab.accent}
+                        notifyLabel={`Prompt A · ${lab.code}`}
+                        onNotify={onNotify}
+                      />
                     </div>
                     <p className="mt-3 text-xs text-[#A91D3A]">– {renderInlineCode(lab.trackA.symptom)}</p>
                   </div>
 
-                  <div className="flex flex-col justify-between border-[1.5px] border-[#14151A] bg-[#FAF9F6] p-4">
+                  <div
+                    className="flex flex-col justify-between border-[1.5px] bg-[#FAF9F6] p-4"
+                    style={{ borderColor: lab.accent, boxShadow: `3px 3px 0px ${lab.accent}` }}
+                  >
                     <div className="space-y-2.5">
-                      <div className="flex items-center justify-between gap-2">
-                        <span className="font-mono text-xs font-bold" style={{ color: lab.accent }}>
-                          {lab.trackB.label}
-                        </span>
-                        <button
-                          type="button"
-                          onClick={() => handleCopy(`${lab.id}-b`, promptB, `Prompt ${lab.code}`)}
-                          className="inline-flex items-center gap-1 border border-[#14151A] bg-white px-2.5 py-1 font-mono text-[11px] font-bold text-[#14151A] hover:bg-[#14151A] hover:text-white"
-                        >
-                          {copiedId === `${lab.id}-b` ? <Check className="h-3 w-3" /> : <Copy className="h-3 w-3" />}
-                          {copiedId === `${lab.id}-b` ? 'Đã copy' : 'Copy'}
-                        </button>
-                      </div>
-                      <div className="border border-[#14151A] bg-[#14151A] p-3 text-white">
-                        <pre className="whitespace-pre-wrap font-mono text-xs leading-relaxed text-[#E5E7EB]">
-                          {promptB}
-                        </pre>
-                      </div>
+                      <CodeBlock
+                        code={promptB}
+                        label={lab.trackB.label}
+                        language="PROMPT"
+                        variant="accent"
+                        accent={lab.accent}
+                        accentEnd="#D97706"
+                        notifyLabel={`Prompt B · ${lab.code}`}
+                        onNotify={onNotify}
+                      />
                     </div>
                     <p className="mt-3 text-xs font-medium text-[#0D766E]">+ {renderInlineCode(lab.trackB.result)}</p>
                   </div>

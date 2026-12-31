@@ -356,7 +356,7 @@ export default function App() {
           <div className="flex flex-wrap items-center gap-2">
             <span className="font-bold text-[#14151A]">Xưởng Agent</span>
             <span aria-hidden="true">·</span>
-            <span>Giáo trình thực hành 13 thử thách (LV 1 → LV 5)</span>
+            <span>Ví dụ chỉ để hướng dẫn cách hiểu — file báo cáo nộp lớp do sinh viên tự soạn như thường lệ, không tạo từ website này.</span>
           </div>
           <div className="flex items-center gap-5">
             <button type="button" onClick={() => navigate('map')} className="hover:text-[#14151A]">

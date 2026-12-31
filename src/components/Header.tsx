@@ -152,9 +152,10 @@ export function Header({
           <button
             type="button"
             onClick={onOpenExport}
-            className="border-[1.5px] border-[#14151A] bg-[#14151A] px-3 py-2 text-xs font-bold text-[#FAF9F6] whitespace-nowrap shrink-0 transition-colors hover:bg-[#1E40AF] hover:border-[#1E40AF] sm:px-4"
+            className="border-[1.5px] border-[#14151A] bg-[#14151A] px-2.5 py-2 text-xs font-bold text-[#FAF9F6] whitespace-nowrap shrink-0 transition-colors hover:bg-[#1E40AF] hover:border-[#1E40AF] sm:px-4"
           >
-            Xuất báo cáo
+            <span className="sm:hidden">Ghi chú</span>
+            <span className="hidden sm:inline">Ghi chú & Sao lưu</span>
           </button>
 
           <button

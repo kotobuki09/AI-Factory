@@ -61,7 +61,7 @@ export function ExportModal({
   const handleCopyReport = async () => {
     const ok = await copyTextToClipboard(reportText);
     setCopied(ok);
-    onNotify(ok ? 'Đã sao chép báo cáo tổng hợp toàn khóa' : 'Không thể sao chép tự động');
+    onNotify(ok ? 'Đã sao chép ghi chú cá nhân' : 'Không thể sao chép tự động');
     window.setTimeout(() => setCopied(false), 1800);
   };
 
@@ -119,8 +119,8 @@ export function ExportModal({
       '',
       reportText,
     ].join('\n');
-    downloadTextFile('README.md', lines);
-    onNotify('Đã tải xuống README.md cá nhân');
+    downloadTextFile('GHI_CHU_CA_NHAN.md', lines);
+    onNotify('Đã tải bản nháp GHI_CHU_CA_NHAN.md (chỉ để tự xem lại)');
   };
 
   return (
@@ -137,10 +137,10 @@ export function ExportModal({
         <div className="flex items-start justify-between gap-4 border-b border-[#DFDCD3] pb-4">
           <div>
             <h2 id="export-dialog-title" className="text-xl font-extrabold text-[#14151A]">
-              Xuất báo cáo & sao lưu toàn bộ tiến độ
+              Ghi chú cá nhân & sao lưu tiến độ tự học
             </h2>
             <p className="mt-1 text-xs text-[#5E626E]">
-              Bao gồm đủ 13 lab, thử thách, 4 bài tập phụ, bài học chuyên sâu và phiếu Dự án Giữa kỳ. Hỗ trợ khôi phục cả tệp sao lưu cũ (v1) lẫn mới (v2).
+              Lưu tạm ghi chú tự học của riêng bạn trên trình duyệt (đủ 13 lab, bài tập phụ, bài chuyên sâu và ghi chú Giữa kỳ). Hỗ trợ khôi phục tệp sao lưu v1/v2.
             </p>
           </div>
           <button
@@ -154,6 +154,9 @@ export function ExportModal({
         </div>
 
         <div className="mt-4 space-y-4">
+          <div className="border border-[#DFDCD3] border-l-[3px] border-l-[#A91D3A] bg-[#FFFDF9] px-3.5 py-2.5 text-xs leading-relaxed text-[#3B3E47]">
+            <strong className="text-[#14151A]">Không phải file báo cáo nộp lớp:</strong> Đây chỉ là bản ghi chú cá nhân để bạn tự ôn tập và đối chiếu. File báo cáo nộp giảng viên bạn tự soạn như vẫn làm trên lớp (Word, Google Docs, PDF, Slide hoặc Markdown theo yêu cầu môn học).
+          </div>
           <div className="border-[1.5px] border-[#14151A] bg-[#14151A] p-4">
             <pre className="max-h-60 overflow-y-auto whitespace-pre-wrap font-mono text-xs leading-relaxed text-[#E5E7EB]">
               {reportText}
@@ -167,7 +170,7 @@ export function ExportModal({
               className="inline-flex items-center justify-center gap-1.5 border-[1.5px] border-[#14151A] bg-[#1E40AF] px-2.5 py-2.5 text-xs font-bold text-white hover:opacity-90"
             >
               {copied ? <Check className="h-3.5 w-3.5 shrink-0" /> : <Copy className="h-3.5 w-3.5 shrink-0" />}
-              <span className="truncate">{copied ? 'Đã copy' : 'Copy Markdown'}</span>
+              <span className="truncate">{copied ? 'Đã copy' : 'Copy ghi chú'}</span>
             </button>
 
             <button
@@ -176,7 +179,7 @@ export function ExportModal({
               className="inline-flex items-center justify-center gap-1.5 border-[1.5px] border-[#14151A] bg-[#0D766E] px-2.5 py-2.5 text-xs font-bold text-white hover:opacity-90"
             >
               <Download className="h-3.5 w-3.5 shrink-0" />
-              <span className="truncate">Tải README.md</span>
+              <span className="truncate">Tải nháp .md</span>
             </button>
 
             <button

@@ -9,6 +9,7 @@ import {
 } from './simulators/BonusSimulators';
 import { renderInlineCode } from './InlineText';
 import { CodeBlock } from './CodeBlock';
+import { StudyNoticeBanner } from './StudyNoticeBanner';
 import { copyTextToClipboard, downloadTextFile } from '../utils/clipboard';
 import { interpolatePrompt } from '../utils/storage';
 import {
@@ -160,8 +161,9 @@ export function BonusLabsView({
               </h1>
 
               <p className="max-w-[66ch] text-base leading-relaxed text-[#3B3E47]">
-                Bốn bài luyện kỹ năng sát thực tế còn thiếu giữa các bài chính: chọn đúng công cụ miễn phí theo việc, bắt bệnh & sửa prompt hỏng, bóc tin nhắn nhóm lộn xộn sang bảng/JSON, và đưa người ngoài dùng thử để viết Case Study 1 trang.
+                Bốn bài luyện kỹ năng sát thực tế còn thiếu giữa các bài chính: chọn đúng công cụ miễn phí theo việc, bắt bệnh & sửa prompt hỏng, bóc tin nhắn nhóm lộn xộn sang bảng/JSON, và đưa người ngoài dùng thử để tự rút kinh nghiệm.
               </p>
+              <StudyNoticeBanner variant="compact" accent="#C8431B" />
 
               <p className="text-xs text-[#5E626E]">
                 Chủ đề đang gắn tự động:{' '}

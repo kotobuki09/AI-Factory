@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { ArrowRight, Check, Search, X } from 'lucide-react';
 import { renderInlineCode } from './InlineText';
 import { AgentArchitectureMap } from './AgentArchitectureMap';
+import { StudyNoticeBanner } from './StudyNoticeBanner';
 import { FREE_TOOLS, STARTER_TOPICS } from '../data/curriculum';
 import { HERO_ART_SRC, PHASES } from '../data/phases';
 import { BOSS_STATUS_META } from '../data/artifacts';
@@ -223,13 +224,15 @@ export function MissionMapView({
         </div>
       </section>
 
+      <StudyNoticeBanner variant="full" accent="#A91D3A" />
+
       {/* Global Project Thread Anchor */}
       <section className="panel-editorial bg-halftone p-5 sm:p-6">
         <div className="mb-4 flex flex-wrap items-center justify-between gap-3 border-b border-[#DFDCD3] pb-3">
           <div>
-            <h2 className="text-lg font-extrabold text-[#14151A]">Dự án cá nhân của bạn (gắn xuyên suốt 13 bài)</h2>
+            <h2 className="text-lg font-extrabold text-[#14151A]">Dự án cá nhân của bạn (tùy chọn gắn vào ví dụ minh họa)</h2>
             <p className="mt-0.5 text-sm text-[#5E626E]">
-              Điền một lần ở đây, chủ đề tự điền vào toàn bộ câu lệnh mẫu A vs. B và phiếu ghi chú trong từng lab.
+              Nhập đề tài riêng để dễ hình dung các ví dụ hướng dẫn trong từng bài. Bạn hoàn toàn tự biến tấu theo trường hợp của mình — file báo cáo nộp lớp không tạo từ đây.
             </p>
           </div>
           <div className="flex flex-wrap items-center gap-3">

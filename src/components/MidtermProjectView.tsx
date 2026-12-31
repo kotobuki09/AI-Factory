@@ -13,6 +13,7 @@ import {
 } from 'lucide-react';
 import { renderInlineCode } from './InlineText';
 import { CodeBlock } from './CodeBlock';
+import { StudyNoticeBanner } from './StudyNoticeBanner';
 import { copyTextToClipboard, downloadTextFile } from '../utils/clipboard';
 import {
   MIDTERM_BENCHMARK_TEMPLATE,
@@ -197,7 +198,7 @@ export function MidtermProjectView({
                 </dd>
               </div>
               <div className="flex justify-between gap-2">
-                <dt className="text-[#5E626E]">Sẵn sàng nộp</dt>
+                <dt className="text-[#5E626E]">Tự rà soát</dt>
                 <dd className="text-right font-mono font-bold tabular-nums text-[#0D766E]">
                   {readiness.done} / {readiness.total} mục
                 </dd>
@@ -233,7 +234,7 @@ export function MidtermProjectView({
                   className="inline-flex items-center justify-center gap-1.5 border-[1.5px] border-[#14151A] bg-[#FAF9F6] px-2.5 py-2 text-xs font-bold text-[#14151A] hover:bg-[#F3F1EC]"
                 >
                   <Download className="h-3.5 w-3.5" />
-                  Mẫu nộp .md
+                  Gợi ý .md
                 </button>
               </div>
               <button
@@ -265,6 +266,8 @@ export function MidtermProjectView({
           ))}
         </nav>
       </section>
+
+      <StudyNoticeBanner variant="full" accent="#A91D3A" />
 
       {/* Section 01: Brief & 3 Real-Life Domains */}
       <section id="mt-brief" className="scroll-mt-24 space-y-6">
@@ -613,10 +616,10 @@ export function MidtermProjectView({
       <section id="mt-deliverables" className="scroll-mt-24 space-y-6">
         <div>
           <div className="font-mono text-xs font-bold text-[#C8431B]">
-            04 · CÁCH THỂ HIỆN & GÓI SẢN PHẨM NỘP
+            04 · CÁCH THỂ HIỆN & CẤU TRÚC THAM KHẢO
           </div>
           <h2 className="mt-1 text-2xl font-extrabold text-[#14151A] sm:text-3xl">
-            Cấu trúc thư mục chuẩn & Kịch bản Live Demo 4 phút
+            Gợi ý cấu trúc thư mục & Kịch bản Live Demo 4 phút
           </h2>
         </div>
 
@@ -922,10 +925,10 @@ export function MidtermProjectView({
         <div className="space-y-4 lg:col-span-5">
           <div>
             <div className="font-mono text-xs font-bold text-[#0D766E]">
-              06B · DANH SÁCH KIỂM TRƯỚC KHI NỘP
+              06B · DANH SÁCH TỰ RÀ SOÁT CÁ NHÂN
             </div>
             <h2 className="mt-1 text-2xl font-extrabold text-[#14151A]">
-              Tự soát gói nộp ({readiness.done} / {readiness.total})
+              Tự soát trước khi làm báo cáo ({readiness.done} / {readiness.total})
             </h2>
           </div>
 
@@ -966,15 +969,18 @@ export function MidtermProjectView({
               );
             })}
 
-            <div className="pt-3">
+            <div className="space-y-2 pt-3">
               <button
                 type="button"
                 onClick={handleCopySummary}
                 className="inline-flex w-full items-center justify-center gap-2 border-[1.5px] border-[#14151A] bg-[#14151A] px-4 py-2.5 text-xs font-bold text-white hover:bg-[#0D766E] hover:border-[#0D766E]"
               >
                 <Copy className="h-3.5 w-3.5" />
-                Sao chép phiếu tổng kết nộp bài
+                Sao chép ghi chú tự rà soát
               </button>
+              <p className="text-[11px] leading-relaxed text-[#5E626E]">
+                Chỉ để bạn tự kiểm cá nhân. File báo cáo chính thức bạn tự trình bày và nộp như bài tập trên lớp, không tạo từ website này.
+              </p>
             </div>
           </div>
         </div>

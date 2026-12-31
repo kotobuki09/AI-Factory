@@ -465,7 +465,7 @@ Tính tổng % tiết kiệm, TB Ready-to-Use (%) và ước tính giờ tiết 
     },
     heroSvgVariant: 'packaging',
     isMilestone: true,
-    milestoneNote: 'Chặng về đích: Dọn sạch thư mục, xuất báo cáo 65/65 và bấm thử kịch bản 3 phút trước khi lên lớp.',
+    milestoneNote: 'Chặng về đích: Dọn sạch thư mục riêng, tự rà soát đủ 65/65 và bấm thử kịch bản 3 phút trước khi tự hoàn thiện file báo cáo nộp lớp.',
     objectives: [
       'Viết `README.md` đúng 1 trang để người lạ đọc 60 giây là hiểu ngay dự án làm gì.',
       'Lên kịch bản Live Demo tròn 3 phút: Vấn đề -> Cách dựng -> Chạy sống -> Số liệu ROI.',
@@ -565,7 +565,7 @@ Sau đó viết kịch bản Live Demo đúng 3 phút (0:30 / 0:45 / 1:00 / 0:45
         issuesOrWins: [
           'Người xem hiểu trọn giá trị sau 60 giây',
           'Cho thấy tư duy làm chủ hệ thống rõ nét',
-          'Sẵn sàng bấm Xuất báo cáo nộp toàn khóa',
+          'Sẵn sàng tự soạn file báo cáo nộp theo yêu cầu lớp',
         ],
       },
       comparisonRows: [

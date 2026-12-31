@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { ArrowLeft, ArrowRight, Check, Download, FolderTree, ShieldAlert } from 'lucide-react';
 import { renderInlineCode } from './InlineText';
 import { CodeBlock } from './CodeBlock';
+import { StudyNoticeBanner } from './StudyNoticeBanner';
 import { downloadTextFile } from '../utils/clipboard';
 import {
   MAJOR_BLUEPRINTS,
@@ -91,7 +92,7 @@ export function BlueprintsView({
               Chọn đúng cấp độ xây AI & lấy bản vẽ theo chuyên ngành
             </h1>
             <p className="max-w-[68ch] text-base leading-relaxed text-[#3B3E47]">
-              Không phải bài toán nào cũng cần dựng Agent phức tạp. Trả lời 3 câu hỏi ngắn để tránh làm thừa, sau đó chọn 1 trong 6 bản vẽ sẵn sàng áp thẳng vào dự án cá nhân xuyên suốt 13 bài.
+              Không phải bài toán nào cũng cần dựng Agent phức tạp. Trả lời 3 câu hỏi ngắn để tránh làm thừa, sau đó tham khảo 1 trong 6 bản vẽ gợi ý rồi tùy biến theo bài toán riêng của bạn.
             </p>
           </div>
 
@@ -107,6 +108,7 @@ export function BlueprintsView({
             </div>
           </div>
         </div>
+        <StudyNoticeBanner variant="compact" accent="#0D766E" />
       </section>
 
       {/* Section 1: 3-Question Architecture Recommender */}

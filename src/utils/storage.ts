@@ -245,7 +245,8 @@ export function formatFullPortfolioReport(
     excellent: 'Xuất sắc',
   };
   const header = [
-    '# BÁO CÁO TỔNG HỢP: XƯỞNG AGENT (13 THỬ THÁCH)',
+    '# GHI CHÚ CÁ NHÂN & TIẾN ĐỘ: XƯỞNG AGENT (13 THỬ THÁCH)',
+    '(Bản ghi chú tự học trên trình duyệt — KHÔNG phải file báo cáo nộp trên lớp)',
     `Sinh viên: ${profile.studentName.trim() || '(Chưa nhập)'}`,
     `Đề tài dự án cá nhân: ${profile.personalTopic.trim() || '(Chưa nhập)'}`,
     `Công cụ chính: ${profile.primaryTool.trim() || '(Chưa chọn)'}`,
@@ -264,7 +265,7 @@ export function formatFullPortfolioReport(
     const mtScore = calculateRubricScore(extras.midtermState.rubricScores, MIDTERM_RUBRIC);
     const mtReady = countMidtermChecklist(extras.midtermState);
     header.push(
-      `Dự án giữa kỳ (Big Project): ${mtScore.earned} / ${mtScore.max} điểm (${mtScore.band}) · Sẵn sàng nộp ${mtReady.done} / ${mtReady.total} mục`
+      `Dự án giữa kỳ (Big Project): ${mtScore.earned} / ${mtScore.max} điểm (${mtScore.band}) · Tự rà soát ${mtReady.done} / ${mtReady.total} mục`
     );
   }
 

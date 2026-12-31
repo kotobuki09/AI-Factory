@@ -9,11 +9,15 @@ import { AgentArchitectureMap } from './AgentArchitectureMap';
 import { ExecutionWalkthrough } from './ExecutionWalkthrough';
 import { PromptAnatomyPanel } from './PromptAnatomyPanel';
 import { BeforeAfterVisualStrip, SectionBridgeMini } from './BeforeAfterVisualStrip';
+import { StudyNoticeBanner } from './StudyNoticeBanner';
+import { LabSummary30sCard } from './LabSummary30sCard';
+import { LabCheatSheetPoster } from './LabCheatSheetPoster';
 import { copyTextToClipboard } from '../utils/clipboard';
 import { getPhaseMeta, PHASES } from '../data/phases';
 import { FREE_TOOLS } from '../data/curriculum';
 import { getLabDeepDive } from '../data/deep_dive';
 import { getLabVisualGuide } from '../data/visual_guides';
+import { getLabConceptPoster } from '../data/concept_posters';
 import {
   BOSS_STATUS_META,
   LAB_ARTIFACTS,
@@ -52,6 +56,7 @@ const LEVEL_SEGMENTS = [1, 2, 3, 4, 5] as const;
 const BOSS_STATUS_OPTIONS: BossChallengeStatus[] = ['none', 'in_progress', 'pass', 'excellent'];
 const SECTION_ANCHORS = [
   { id: 'sec-concept', label: 'Bản chất' },
+  { id: 'sec-poster', label: 'Poster' },
   { id: 'sec-flow', label: 'Luồng chạy' },
   { id: 'sec-deep', label: 'Chuyên sâu' },
   { id: 'sec-sim', label: 'Mô phỏng' },
@@ -79,6 +84,7 @@ export function LabView({
   const phase = getPhaseMeta(lab.phase);
   const deep = getLabDeepDive(lab.id);
   const visual = getLabVisualGuide(lab.id);
+  const conceptPoster = getLabConceptPoster(lab.id);
   const [copiedId, setCopiedId] = useState<string | null>(null);
   const [confirmReset, setConfirmReset] = useState(false);
   const [activeSectionId, setActiveSectionId] = useState<string>('sec-concept');
@@ -397,6 +403,17 @@ export function LabView({
           </div>
         </section>
 
+        {/* 30-Second Summary Card at top of each lab */}
+        {conceptPoster && (
+          <LabSummary30sCard
+            data={conceptPoster}
+            accent={phase.accent}
+            accentGradient={phase.gradient}
+            softBg={phase.softBg}
+            onJumpToPoster={() => jumpToSection('sec-poster')}
+          />
+        )}
+
         {/* Compact Architecture Locator: where this lab plugs into the full AI Agent */}
         {visual && (
           <AgentArchitectureMap
@@ -458,6 +475,25 @@ export function LabView({
             </div>
           </div>
         </section>
+
+        {/* Collectible Visual Cheat Sheet Poster (1-Glance Technical Concept Guide) */}
+        {conceptPoster && (
+          <>
+            <SectionBridgeMini
+              fromLabel="01 · BẢN CHẤT"
+              toLabel="POSTER TÓM TẮT 1 TRANG"
+              note="Nhìn trọn cơ chế 4 mắt xích và giải mã 3 thuật ngữ kỹ thuật lõi trước khi đi sâu."
+              accent={phase.accent}
+            />
+            <LabCheatSheetPoster
+              data={conceptPoster}
+              accent={phase.accent}
+              accentGradient={phase.gradient}
+              softBg={phase.softBg}
+              onNotify={onNotify}
+            />
+          </>
+        )}
 
         {/* Step-by-step Execution Walkthrough Animator */}
         {visual && (
@@ -564,6 +600,8 @@ export function LabView({
               </strong>
             </div>
           </div>
+
+          <StudyNoticeBanner variant="compact" accent={phase.accent} />
 
           <div className="grid grid-cols-1 items-stretch gap-5 lg:grid-cols-2">
             {/* Track A */}
@@ -855,13 +893,13 @@ export function LabView({
             <div className="flex flex-wrap items-end justify-between gap-4">
               <div className="space-y-1.5">
                 <div className="font-mono text-xs font-bold" style={{ color: phase.accent }}>
-                  MẪU TỆP CHUẨN CHO WORKSPACE
+                  MẪU TỆP THAM KHẢO CẤU TRÚC
                 </div>
                 <h2 className="text-2xl font-extrabold text-[#14151A] sm:text-3xl">
-                  Tải ngay tệp khung cho Google Antigravity
+                  Tệp <code>.md</code> gợi ý (tự viết lại cho bài của bạn)
                 </h2>
                 <p className="max-w-[74ch] text-sm text-[#5E626E]">
-                  {renderInlineCode(artifact.purpose)} · Tự động gắn chủ đề cá nhân và công cụ bạn đã chọn.
+                  {renderInlineCode(artifact.purpose)} · Chỉ là khung minh họa để hiểu cách tổ chức, không copy nộp nguyên xi.
                 </p>
               </div>
 
@@ -1015,14 +1053,14 @@ export function LabView({
                     handleCopy(
                       'summary',
                       formatLabSummary(lab, state, profile),
-                      `báo cáo ${lab.id.toUpperCase()}`
+                      `ghi chú ${lab.id.toUpperCase()}`
                     )
                   }
                   className="inline-flex items-center gap-2 border-[1.5px] border-[#14151A] px-4 py-2.5 text-xs font-bold text-white transition-opacity hover:opacity-90"
                   style={{ backgroundColor: phase.accent }}
                 >
                   {copiedId === 'summary' ? <Check className="h-4 w-4" /> : <Copy className="h-4 w-4" />}
-                  {copiedId === 'summary' ? 'Đã sao chép báo cáo' : 'Copy tóm tắt nộp bài'}
+                  {copiedId === 'summary' ? 'Đã chép ghi chú' : 'Copy ghi chú cá nhân'}
                 </button>
 
                 {!confirmReset ? (
